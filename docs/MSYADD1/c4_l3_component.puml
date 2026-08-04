@@ -1,0 +1,26 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Component Diagram - Backend & Data Processing Engine
+
+Container_Boundary(backend_boundary, "VISION Backend & Processing Layer") {
+    Component(authComp, "Auth Guard & Access Controller", "Nest.js Guard", "Verifies permitted email logins and secures dashboard access.")
+    Component(dashboardService, "Dashboard Aggregator Service", "Nest.js Service", "Compiles cross-department progress, KPIs, and appends 'Last Updated' timestamps.")
+    Component(ragEngine, "RAG Risk Evaluator", "Python / Logic Engine", "Analyzes operational metrics against targets and assigns Red-Amber-Green risk levels.")
+    Component(docParser, "Unstructured Document Parser", "Python / AI Engine", "Parses unstructured documents uploaded to the warehouse to extract key metrics.")
+    Component(sourceLinker, "Source Verification Mapper", "Nest.js Service", "Maps extracted data points back to original document URLs or API source locations.")
+}
+
+ContainerDb(database, "VISION Metadata Store", "PostgreSQL / Supabase")
+System_Ext(fileWarehouse, "File Warehouse", "External File Storage")
+
+Rel(authComp, dashboardService, "Authorizes request")
+Rel(dashboardService, database, "Queries aggregated metrics")
+Rel(docParser, fileWarehouse, "Reads uploaded reports", "Read-Only")
+Rel(docParser, ragEngine, "Passes extracted metric data")
+Rel(ragEngine, database, "Saves calculated RAG statuses")
+Rel(sourceLinker, dashboardService, "Provides source verification links")
+
+@enduml

@@ -1,0 +1,29 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Container Diagram for VISION
+
+Person(executive, "Executive", "Accesses executive dashboard via web browser")
+
+System_Boundary(vision_boundary, "VISION System Boundary") {
+    Container(webApp, "Dashboard Web App", "React / Web Framework", "Provides organized view of metrics, RAG risk hierarchies, 'Last Updated' timestamps, and source document previews.")
+    Container(apiGateway, "Backend API Gateway", "Nest.js", "Handles secure email authentication, routes requests, and exposes aggregated metric endpoints.")
+    Container(aiPipeline, "Data Ingestion & AI Engine", "Python / AI Services", "Parses unstructured files from the warehouse, extracts KPIs, and calculates RAG risk levels.")
+    ContainerDb(database, "VISION Metadata Store", "Supabase / PostgreSQL", "Stores aggregated KPI metrics, historical RAG statuses, user sessions, and document source mappings.")
+}
+
+System_Ext(fileWarehouse, "File Warehouse", "External storage for unstructured reports")
+System_Ext(deptTools, "Operational Platforms", "Existing department software & ERPs")
+
+Rel(executive, webApp, "Views reports & alerts", "HTTPS")
+Rel(webApp, apiGateway, "Requests metrics & dashboard state", "JSON / HTTPS")
+Rel(apiGateway, database, "Queries compiled metrics & RAG statuses", "SQL")
+Rel(aiPipeline, database, "Persists extracted KPIs & computed risk alerts", "SQL")
+
+Rel(aiPipeline, fileWarehouse, "Extracts data from uploaded files", "Read-Only")
+Rel(aiPipeline, deptTools, "Pulls operational data", "Read-Only API")
+Rel(webApp, fileWarehouse, "Provides direct source previews & links", "HTTPS")
+
+@enduml
