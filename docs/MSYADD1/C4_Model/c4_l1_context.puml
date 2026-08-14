@@ -10,14 +10,20 @@ Person(employee, "Department Employee", "Carries out daily operations in existin
 
 System(vision, "VISION System", "Centralized web-based executive dashboard that aggregates operational data, evaluates RAG risks, and provides source links.")
 
-System_Ext(fileWarehouse, "File Warehouse / Storage", "Stores uploaded unstructured reports and tagged documents (e.g., PDFs, spreadsheets).")
 System_Ext(deptTools, "Operational Tools / Platforms", "Existing software and ERPs used daily across company departments.")
+System_Ext(fileWarehouse, "File Warehouse / Storage", "Stores uploaded unstructured reports and tagged documents (e.g., PDFs, spreadsheets).")
 
+' Executive Relationships
 Rel(executive, vision, "Views metrics, RAG alerts, and source links", "HTTPS / Web Browser")
-Rel(employee, deptTools, "Performs daily tasks without logging into VISION")
+Rel(executive, deptTools, "Performs daily tasks")
+Rel(executive, fileWarehouse, "Uploads files")
+
+' Department Employee Relationships
+Rel(employee, deptTools, "Performs daily tasks")
 Rel(employee, fileWarehouse, "Uploads unstructured reports & standardized files")
 
-Rel_R(vision, fileWarehouse, "Pulls unstructured documents & previews", "Read-Only")
-Rel_R(vision, deptTools, "Pulls metrics & operational data", "Read-Only API / Ingestion")
+' VISION System Relationships
+Rel(vision, deptTools, "Pulls metrics & operational data", "API / Ingestion")
+Rel(vision, fileWarehouse, "Pulls metrics & operational data")
 
 @enduml
