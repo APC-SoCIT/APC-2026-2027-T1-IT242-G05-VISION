@@ -32,12 +32,41 @@ echo "Initializing bench..."
 bench init frappe-bench --frappe-branch version-15 --python "$(which python3)"
 cd frappe-bench
 
-echo "Fetching CRM..."
-bench get-app crm https://github.com/frappe/crm --branch main
+echo "Creating department apps..."
+bench new-app business_development \
+    --title "Business Development" \
+    --description "Sales & Marketing Department Dashboard" \
+    --publisher "Your Team" \
+    --email "team@example.com" \
+    --license "mit"
+
+bench new-app finance \
+    --title "Finance" \
+    --description "Finance Department Dashboard" \
+    --publisher "Your Team" \
+    --email "team@example.com" \
+    --license "mit"
+
+bench new-app technology \
+    --title "Technology" \
+    --description "Technology Department Dashboard" \
+    --publisher "Your Team" \
+    --email "team@example.com" \
+    --license "mit"
+
+bench new-app operations \
+    --title "Operations" \
+    --description "Operations Department Dashboard" \
+    --publisher "Your Team" \
+    --email "team@example.com" \
+    --license "mit"
 
 echo "Creating site..."
 bench new-site dashboard.localhost \
-    --install-app crm \
+    --install-app business_development \
+    --install-app finance \
+    --install-app technology \
+    --install-app operations \
     --mariadb-root-password redhatdawgs \
     --admin-password admin
 
