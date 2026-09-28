@@ -4,7 +4,7 @@
   "postCreateCommand": "cd workarea && bash setup.sh",
   "postStartCommand": "cd workarea && bash resume.sh &",
   "portsAttributes": {
-    "8000": { "visibility": "public", "label": "CRM" },
-    "9000": { "visibility": "public", "label": "Realtime" }
+    "8000": { "visibility": "public"},
+    "9000": { "visibility": "public"}
   }
 }
