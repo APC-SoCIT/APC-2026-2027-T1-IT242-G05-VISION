@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Subscription Expense Tracking</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #fff; padding: 20px; margin: 0; }
+        h2 { color: #1f272e; text-align: center; margin-bottom: 20px; }
+        .chart-container { max-width: 800px; margin: 0 auto; }
+        #error-msg { color: #dc2626; text-align: center; padding: 20px; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="chart-container">
+        <h2>Subscription Expense Tracking</h2>
+        <canvas id="subChart"></canvas>
+        <div id="error-msg"></div>
+    </div>
+    <script>
+    async function loadChart() {
+        try {
+            // Filter: only expenses where category name contains "Subscription" or "Tools"
+            const url = '/api/method/frappe.client.get_list'
+                + '?doctype=' + encodeURIComponent('Expense Register')
+                + '&fields=' + encodeURIComponent('["date","amount","category"]')
+                + '&limit_page_length=0';
+            const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+            const data = await response.json();
+            const allRows = data.message || [];
+            // Filter client-side
+            const rows = allRows.filter(r => 
+                r.category && (r.category.includes('Subscription') || r.category.includes('Tools'))
+            );
+            if (rows.length === 0) {
+                document.getElementById('error-msg').textContent = 
+                    'No subscription expenses found. Add expenses with category "Tools & Subscriptions".';
+                return;
+            }
+            const grouped = {};
+            rows.forEach(r => {
+                if (!r.date) return;
+                const month = r.date.substring(0, 7);
+                grouped[month] = (grouped[month] || 0) + (r.amount || 0);
+            });
+            const months = Object.keys(grouped).sort();
+            const totals = months.map(m => grouped[m]);
+            new Chart(document.getElementById('subChart'), {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: 'Subscription Cost (PHP)',
+                        data: totals,
+                        borderColor: '#ec4899',
+                        backgroundColor: 'rgba(236, 72, 153, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'top' } } }
+            });
+        } catch (err) {
+            document.getElementById('error-msg').textContent = 'Error: ' + err.message;
+        }
+    }
+    window.addEventListener('load', loadChart);
+    </script>
+</body>
+</html>
