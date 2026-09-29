@@ -1,0 +1,94 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-09-29 14:33:48.336334",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "application_name",
+  "project",
+  "last_deploy_date",
+  "last_checked",
+  "column_break_zmcw",
+  "hosting_platform",
+  "hosting_platform_if_others",
+  "uri"
+ ],
+ "fields": [
+  {
+   "fieldname": "application_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Application Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Project",
+   "options": "Project",
+   "reqd": 1
+  },
+  {
+   "fieldname": "last_deploy_date",
+   "fieldtype": "Datetime",
+   "label": "Last Deploy Date"
+  },
+  {
+   "fieldname": "last_checked",
+   "fieldtype": "Datetime",
+   "label": "Last Checked"
+  },
+  {
+   "fieldname": "column_break_zmcw",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "hosting_platform",
+   "fieldtype": "Select",
+   "label": "Hosting Platform",
+   "options": "Render\nVercel\nDokploy\nOn-premise\nOther"
+  },
+  {
+   "fieldname": "hosting_platform_if_others",
+   "fieldtype": "Data",
+   "label": "Hosting Platform (if Others)",
+   "mandatory_depends_on": "doc.hosting_platform == \"Other\""
+  },
+  {
+   "fieldname": "uri",
+   "fieldtype": "Data",
+   "label": "URI",
+   "mandatory_depends_on": "doc.hosting_platform != \"Other\" || doc.hosting_platform != \"On Premise\""
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-09-29 15:11:00.620908",
+ "modified_by": "Administrator",
+ "module": "Technology",
+ "name": "Deployment",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

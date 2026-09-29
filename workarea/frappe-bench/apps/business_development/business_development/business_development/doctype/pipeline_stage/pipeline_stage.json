@@ -1,6 +1,7 @@
 {
  "actions": [],
  "allow_rename": 1,
+ "autoname": "field:stage_name",
  "creation": "2026-09-28 20:00:32.107900",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -37,10 +38,11 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-09-28 20:46:48.310966",
+ "modified": "2026-09-29 21:18:14.443556",
  "modified_by": "Administrator",
  "module": "Business Development",
  "name": "Pipeline Stage",
+ "naming_rule": "By fieldname",
  "owner": "Administrator",
  "permissions": [
   {
