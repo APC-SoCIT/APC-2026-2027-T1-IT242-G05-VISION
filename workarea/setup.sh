@@ -26,40 +26,18 @@ sudo service redis-server start
 sudo service cron start
 
 echo "Setting MariaDB root auth..."
-sudo mysql -u root -e "ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('redhatdawgs'); FLUSH PRIVILEGES;"
+if ! mysql -u root -predhatdawgs -e "SELECT 1;" &>/dev/null; then
+    sudo mysql -u root -e "ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD('redhatdawgs'); FLUSH PRIVILEGES;"
+else
+    echo "Root password already set, skipping."
+fi
 
 echo "Initializing bench..."
 bench init frappe-bench --frappe-branch version-15 --python "$(which python3)"
 cd frappe-bench
 
 echo "Creating department apps..."
-bench new-app business_development \
-    --title "Business Development" \
-    --description "Sales & Marketing Department Dashboard" \
-    --publisher "Your Team" \
-    --email "team@example.com" \
-    --license "mit"
-
-bench new-app finance \
-    --title "Finance" \
-    --description "Finance Department Dashboard" \
-    --publisher "Your Team" \
-    --email "team@example.com" \
-    --license "mit"
-
-bench new-app technology \
-    --title "Technology" \
-    --description "Technology Department Dashboard" \
-    --publisher "Your Team" \
-    --email "team@example.com" \
-    --license "mit"
-
-bench new-app operations \
-    --title "Operations" \
-    --description "Operations Department Dashboard" \
-    --publisher "Your Team" \
-    --email "team@example.com" \
-    --license "mit"
+cd
 
 echo "Creating site..."
 bench new-site dashboard.localhost \
