@@ -1,0 +1,7 @@
+
+# Frappe runtime/log noise
+workarea/frappe-bench/logs/
+workarea/frappe-bench/config/pids/
+workarea/frappe-bench/sites/assets/
+workarea/frappe-bench/sites/*/logs/
+workarea/frappe-bench/sites/*/private/backups/

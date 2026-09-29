@@ -6,7 +6,6 @@ app_email = "team@example.com"
 app_license = "mit"
 
 fixtures = [
-    {"doctype": "DocType", "filters": [["module", "=", "Finance"], ["custom", "=", 1]]},
     {"doctype": "Number Card", "filters": [["name", "in", ["Net Burn Rate", "Cash Balance", "Cash Runway"]]]},
     {"doctype": "Dashboard Chart", "filters": [["name", "in", ["Total Revenue By Month", "Subscription Expense Tracking"]]]},
     ]
