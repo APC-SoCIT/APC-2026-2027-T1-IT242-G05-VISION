@@ -1,7 +1,7 @@
 {
   "name": "mcsproj-vision-dev",
   "image": "mcr.microsoft.com/devcontainers/universal:noble",
-  "postCreateCommand": "cd system && bash setup.sh",
+  "postCreateCommand": "cd system",
   "postStartCommand": "cd system && bash resume.sh &",
   "portsAttributes": {
     "8000": { "label": "Frappe Web"},
