@@ -11,7 +11,7 @@ echo "Updating system's package index"
 sudo apt update
 
 echo "Installing git, redis, and mariadb"
-sudo apt install -y git redis-server libmariadb-dev mariadb-server mariadb-client pkg-config
+sudo apt install -y git redis-server libmariadb-dev mariadb-server mariadb-client pkg-config cron
 
 echo "Configuring and starting MariaDB"
 sudo service mariadb start
@@ -27,13 +27,14 @@ sudo mariadb-secure-installation
 #  Reload privilege tables: Y
 
 echo "Installing nvm, node, and yarn"
+export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
 if [ ! -s "$NVM_DIR/nvm.sh" ]; then
     curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 fi
 . "$NVM_DIR/nvm.sh"
 nvm install 24
-npm install -g yarn
+command -v yarn >/dev/null || npm install -g yarn
 
 echo "Installing uv and python"
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -47,23 +48,7 @@ uv tool install frappe-bench
 echo "Following Install and Setup Bench guide. At https://docs.frappe.io/framework/user/en/tutorial/install-and-setup-bench"
 
 echo "Creating the frappe-bench directory"
-mkdir -p ~/frappe
-cd ~/frappe
+mkdir -p frappe
+cd frappe
 bench init --frappe-branch version-15 --python python3.12 frappe-bench
 cd frappe-bench
-
-
-echo "Creating the app and site"
-bench new-site dashboard.localhost
-bench use dashboard.localhost
-bench --site dashboard.localhost set-config developer_mode 1
-bench new-app vision_system
-
-#echo "Creating modules"
-
-
-#bench --site dashboard.localhost install-app vision_system
-
-#echo "Starting app"
-#bench start
-
