@@ -27,8 +27,10 @@ sudo mariadb-secure-installation
 #  Reload privilege tables: Y
 
 echo "Installing nvm, node, and yarn"
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
-export NVM_DIR="$HOME/.nvm"
+export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+if [ ! -s "$NVM_DIR/nvm.sh" ]; then
+    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+fi
 . "$NVM_DIR/nvm.sh"
 nvm install 24
 npm install -g yarn
@@ -36,7 +38,7 @@ npm install -g yarn
 echo "Installing uv and python"
 curl -LsSf https://astral.sh/uv/install.sh | sh
 export PATH="$HOME/.local/bin:$PATH"
-uv python install 3.14 --default
+uv python install 3.12 --default
 
 echo "Installing bench via uv"
 uv tool install frappe-bench
@@ -47,7 +49,7 @@ echo "Following Install and Setup Bench guide. At https://docs.frappe.io/framewo
 echo "Creating the frappe-bench directory"
 mkdir -p ~/frappe
 cd ~/frappe
-bench init frappe-bench
+bench init --frappe-branch version-15 --python python3.12 frappe-bench
 cd frappe-bench
 
 
