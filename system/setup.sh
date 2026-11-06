@@ -2,7 +2,11 @@
 
 set -e
 
-#Code created by Jez, on 4 November, 2026.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+echo "$SCRIPT_DIR"
+
+#Code created by Jez, on 4 November, 2026. Updated 6 November, 2026.
 #setup.sh is the first file to be executed after the Codespace or the Azure VM running Ubuntu hosting it has been set up.
 
 echo "Following Frappe Framework installation guide on Debian/Ubuntu. At https://docs.frappe.io/framework/user/en/installation"
@@ -48,7 +52,11 @@ uv tool install frappe-bench
 echo "Following Install and Setup Bench guide. At https://docs.frappe.io/framework/user/en/tutorial/install-and-setup-bench"
 
 echo "Creating the frappe-bench directory"
-mkdir -p frappe
-cd frappe
+cd "$SCRIPT_DIR/backend"
 bench init --frappe-branch version-15 --python python3.12 frappe-bench
-cd frappe-bench
+
+echo "Creating the frontend directory and installing dependencies"
+cd "$SCRIPT_DIR/frontend"
+yarn install
+
+echo "setup.sh has finished running."
