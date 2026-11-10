@@ -6,8 +6,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "$SCRIPT_DIR"
 
-#Code created by Jez, on 4 November, 2026. Updated 6 November, 2026.
-#setup.sh is the first file to be executed after the Codespace or the Azure VM running Ubuntu hosting it has been set up.
+# Code created by Jez, on 4 November 2026. Updated 11 November 2026.
+# setup.sh is the first file to be executed after the Codespace or the Azure VM running Ubuntu hosting it has been set up.
 
 echo "Following Frappe Framework installation guide on Debian/Ubuntu. At https://docs.frappe.io/framework/user/en/installation"
 
@@ -21,14 +21,14 @@ echo "Configuring and starting MariaDB"
 sudo service mariadb start
 sudo mariadb-secure-installation
 
-#Simple guide for me, because I need this to work:
-#  Root Password: Enter
-#  Unix Socket Authentication: n
-#  Change root password: Y, then type password, for my purposes (not VL's), it's 'apc2026' DO NOT USE IN PROD!!!!!
-#  Remove anonymous users: Y
-#  Disallow root login remotely: Y
-#  Remove test database: Y
-#  Reload privilege tables: Y
+# Simple guide for me, because I need this to work:
+#   Root Password: Enter
+#   Unix Socket Authentication: n
+#   Change root password: Y, then type password, for my purposes (not VL's), it's 'apc2026' DO NOT USE IN PROD!!!!!
+#   Remove anonymous users: Y
+#   Disallow root login remotely: Y
+#   Remove test database: Y
+#   Reload privilege tables: Y
 
 echo "Installing nvm, node, and yarn"
 export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
