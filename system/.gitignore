@@ -8,7 +8,6 @@ jspm_packages/
 !.env.example
 
 # Frappe files from Installation
-backend/*
 !backend/frappe-bench/
 backend/frappe-bench/*
 !backend/frappe-bench/apps/

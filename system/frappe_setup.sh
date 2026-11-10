@@ -6,8 +6,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "$SCRIPT_DIR"
 
-# Code created by Jez, on 11 November 2026. Updated 6 November 2026.
-# frappe_setup.sh is the file to run after setup.sh, to establish the new app on Frappe Framework.
+# Code created by Jez, on 11 November 2026.
+# frappe_setup.sh is the file to run after setup.sh, to establish the new app on Frappe Framework. Only use in dev.
 
 cd "$SCRIPT_DIR/backend/frappe-bench/"
 
@@ -23,9 +23,5 @@ bench --site dashboard.localhost set-config developer_mode 1
 # For creating the new app
 bench new-app vision_system
 
-# For creating the modules
-cd "$SCRIPT_DIR/backend/frappe-bench/apps/vision_system/vision_system"
-
-
 # For installing the vision_system app onto the site
-bench --site dashboard.localhost install-app vision_system
+ bench --site dashboard.localhost install-app vision_system

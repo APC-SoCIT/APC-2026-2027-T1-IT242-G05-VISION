@@ -10,7 +10,18 @@ echo "$SCRIPT_DIR"
 # resume.sh is the file to be executed after the Codespace or the Azure VM has restarted. This assumes the system has been setup.
 
 echo "Starting services..."
-sudo service mariadb start 2>/dev/null || true
+sudo service mariadb start
 # The prototype had Redis server, but since `bench start` launches its own instance
 # The prototype had cron, but cron was only needed for installation in setup.sh
 
+# Wait for MariaDB to start
+for i in $(seq 1 30); do
+    mariadb-admin ping --silent >/dev/null 2>&1 && break
+    sleep 1
+done
+mariadb-admin ping --silent >/dev/null 2>&1 || { echo "MariaDB did not come up."; exit 1; }
+echo "MariaDB is up."
+
+echo "Starting Frappe Bench"
+cd "$SCRIPT_DIR/backend/frappe-bench"
+bench start
