@@ -15,5 +15,5 @@ Template repository for APC MSSYADD1
 
 **How to reset the Frappe app (20 November 2026 | For Development**
 1. cd system/backend/frappe-bench
-2. bench drop-site dashboard.localhost --root-password "Password of MariaDB Root User"
+2. bench drop-site dashboard.localhost --root-password [Insert MariaDB root user password]
 3. bench remove-app vision_system
