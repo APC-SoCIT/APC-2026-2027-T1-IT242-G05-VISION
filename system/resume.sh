@@ -22,6 +22,9 @@ done
 mariadb-admin ping --silent >/dev/null 2>&1 || { echo "MariaDB did not come up."; exit 1; }
 echo "MariaDB is up."
 
-echo "Starting Frappe Bench"
-cd "$SCRIPT_DIR/backend/frappe-bench"
-bench start
+# To check if MariaDB is up, use `sudo service mariadb status`. Without sudo, this will say it is stopped.
+
+# Remove comments when the sites are made
+# echo "Starting Frappe Bench"
+# cd "$SCRIPT_DIR/backend/frappe-bench"
+# bench start

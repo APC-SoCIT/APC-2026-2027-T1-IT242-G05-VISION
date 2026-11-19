@@ -1,5 +1,5 @@
 # Dependency directories
-node_modules/
+
 jspm_packages/
 
 # dotenv environment variable files
@@ -8,8 +8,9 @@ jspm_packages/
 !.env.example
 
 # Frappe files from Installation
-!backend/frappe-bench/
-backend/frappe-bench/*
-!backend/frappe-bench/apps/
-backend/frappe-bench/apps/*
-!backend/frappe-bench/apps/vision_system/
+!backend/copies
+backend/frappe-bench
+
+# Frontend files from Installation
+frontend/yarn.lock
+node_modules/
