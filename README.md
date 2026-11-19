@@ -10,4 +10,10 @@ Template repository for APC MSSYADD1
 3. bash frappe_setup.sh
 
 **How to resume after shutdown (19 November 2026 | For Development)**
-1. bash resume.sh
+1. cd system
+2. bash resume.sh
+
+**How to reset the Frappe app (20 November 2026 | For Development**
+1. cd system/backend/frappe-bench
+2. bench drop-site dashboard.localhost --root-password "Password of MariaDB Root User"
+3. bench remove-app vision_system
