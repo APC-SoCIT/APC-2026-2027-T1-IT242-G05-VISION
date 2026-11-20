@@ -38,7 +38,8 @@ while IFS= read -r module || [ -n "$module" ]; do
     folder=$(echo "$module" | tr '[:upper:] ' '[:lower:]_')
     mkdir -p "$APP_DIR/$folder"
     touch "$APP_DIR/$folder/__init__.py"
-done < "$APP_DIR/modules.txt"
+    cp -r "$SCRIPT_DIR/backend/copies/module_doctypes/$folder/doctype" "$APP_DIR/$folder/"
+done < "$APP_DIR/modules.txt" 
 
 # For installing the vision_system app onto the site
 echo "Installing the app onto the site"

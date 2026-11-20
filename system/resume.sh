@@ -24,7 +24,6 @@ echo "MariaDB is up."
 
 # To check if MariaDB is up, use `sudo service mariadb status`. Without sudo, this will say it is stopped.
 
-# Remove comments when the sites are made
-# echo "Starting Frappe Bench"
-# cd "$SCRIPT_DIR/backend/frappe-bench"
-# bench start
+echo "Starting Frappe Bench"
+cd "$SCRIPT_DIR/backend/frappe-bench"
+bench start
