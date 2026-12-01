@@ -193,26 +193,19 @@ def finalize_contract(name):
 	if errors:
 		frappe.throw(_("Cannot finalize contract:<br>{0}").format("<br>".join(errors)))
 
-	doc.status = "Finalized"
-	doc.finalized_on = now_datetime()
-	doc.flags.allow_finalize_transition = True
-	doc.save()
+	savepoint = f"finalize_contract_{frappe.generate_hash(length=8)}"
+	frappe.db.savepoint(savepoint)
 	try:
+		doc.status = "Finalized"
+		doc.finalized_on = now_datetime()
+		doc.flags.allow_finalize_transition = True
+		doc.flags.allow_finalized_edit = True
+		doc.save()
 		ensure_project(doc)
 	except Exception:
-		frappe.db.rollback()
-		doc = frappe.get_doc("Service Contract", name)
-		doc.status = "Draft"
-		doc.finalized_on = None
-		doc.flags.allow_finalize_transition = True
-		doc.flags.ignore_permissions = True
-		doc.flags.skip_milestone_validation = True
-		doc.flags.skip_milestone_sync = True
-		doc.save()
-		frappe.db.commit()
+		frappe.db.rollback(save_point=savepoint)
 		frappe.throw(_("Finalization Failed - Please Retry."))
 
-	frappe.db.commit()
 	return {"ok": True, "name": doc.name, "status": doc.status, "finalized_on": doc.finalized_on}
 
 
