@@ -14,7 +14,7 @@ def ensure_project(contract, dry_run=0):
 			"doctype": "Project",
 			"contract": contract.name,
 			"client": contract.client,
-			"stage": "Kickoff",
+			"stage": "Not started",
 			"start_date": contract.start_date,
 			"committed_date": contract.end_date or contract.start_date or frappe.utils.today(),
 		}

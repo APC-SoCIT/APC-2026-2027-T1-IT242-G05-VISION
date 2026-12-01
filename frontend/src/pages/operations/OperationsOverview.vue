@@ -70,7 +70,7 @@ const errText = () => recordsErrorMessage
 const peso = (n) => '₱' + Number(n || 0).toLocaleString('en-PH')
 const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 
-const statusOptions = ['Kickoff', 'Development', 'Testing', 'Deployed']
+const statusOptions = ['Not started', 'Kickoff', 'Development', 'Testing', 'Deployed']
 const selectedStatus = ref('')
 const selectedClient = ref('')
 const showDetail = ref(false)

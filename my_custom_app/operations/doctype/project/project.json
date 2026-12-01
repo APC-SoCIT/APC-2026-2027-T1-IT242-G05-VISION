@@ -43,8 +43,8 @@
    "fieldname": "stage",
    "fieldtype": "Select",
    "label": "Stage",
-   "options": "Kickoff\nDevelopment\nTesting\nDeployed",
-   "default": "Kickoff",
+   "options": "Not started\nKickoff\nDevelopment\nTesting\nDeployed",
+   "default": "Not started",
    "in_list_view": 1
   },
   {

@@ -159,7 +159,7 @@ class TestDashboardRecordsAndMetrics(FrappeTestCase):
 		client = self._client("ops-client")
 		deal = self._deal(client, "Lead", 1000, "ops-deal")
 		contract = self._contract(client, deal, "Finalized", "ops-contract")
-		self._project(client, contract, "Kickoff", "kickoff")
+		self._project(client, contract, "Not started", "kickoff")
 		self._project(client, contract, "Development", "development")
 		self._project(client, contract, "Deployed", "deployed")
 
@@ -167,7 +167,7 @@ class TestDashboardRecordsAndMetrics(FrappeTestCase):
 
 		self.assertEqual(
 			result["metrics"]["projects_per_status"],
-			{"Kickoff": 1, "Development": 1, "Deployed": 1},
+			{"Not started": 1, "Development": 1, "Deployed": 1},
 		)
 		self.assertEqual(result["metrics"]["projects_linked_to_contract"], 3)
 		self.assertEqual(len(result["records"]["projects"]), 3)

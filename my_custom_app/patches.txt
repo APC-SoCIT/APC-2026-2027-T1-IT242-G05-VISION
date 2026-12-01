@@ -23,3 +23,4 @@ my_custom_app.patches.enable_username_login
 my_custom_app.patches.migrate_client_address_fields
 my_custom_app.patches.fix_project_profitability_report
 my_custom_app.patches.update_accounts_receivable_aging_as_of
+my_custom_app.patches.add_contract_payment_terms_fields
