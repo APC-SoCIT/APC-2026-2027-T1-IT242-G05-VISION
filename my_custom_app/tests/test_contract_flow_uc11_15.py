@@ -1,6 +1,7 @@
 ﻿import frappe
 from frappe.exceptions import ValidationError
 from frappe.tests.utils import FrappeTestCase
+from frappe.utils import flt
 from unittest.mock import patch
 
 from my_custom_app.administration.admin_roles import ensure_roles
@@ -48,6 +49,21 @@ class TestContractFlowUC1115(FrappeTestCase):
 		)
 
 	def _contract(self, client, deal, milestones=None, status="Draft"):
+		if milestones is None:
+			milestones = [
+				{
+					"milestone_name": "Down Payment",
+					"payment_condition": "On signing",
+					"payment_percent": 40,
+					"amount": 40000,
+				},
+				{
+					"milestone_name": "Final Payment",
+					"payment_condition": "On completion",
+					"payment_percent": 60,
+					"amount": 60000,
+				},
+			]
 		doc = frappe.get_doc(
 			{
 				"doctype": "Service Contract",
@@ -56,21 +72,7 @@ class TestContractFlowUC1115(FrappeTestCase):
 				"start_date": "2026-01-01",
 				"end_date": "2026-12-31",
 				"status": status,
-				"payment_milestones": milestones
-				or [
-					{
-						"milestone_name": "Down Payment",
-						"payment_condition": "On signing",
-						"payment_percent": 40,
-						"amount": 40000,
-					},
-					{
-						"milestone_name": "Final Payment",
-						"payment_condition": "On completion",
-						"payment_percent": 60,
-						"amount": 60000,
-					},
-				],
+				"payment_milestones": milestones,
 			}
 		)
 		if status == "Finalized":
@@ -102,34 +104,52 @@ class TestContractFlowUC1115(FrappeTestCase):
 			)
 		self.assertIn("Payment split must total 100%", str(err.exception))
 
-	def test_finalize_completeness_check(self):
+	def _finalize_error(self, contract):
+		with self.assertRaises(ValidationError) as err:
+			finalize_contract(contract.name)
+		return str(err.exception)
+
+	def test_finalize_completeness_missing_milestone(self):
 		client = self._client()
 		deal = self._deal(client)
 		contract = self._contract(client, deal, milestones=[])
-		with self.assertRaises(ValidationError) as err:
-			finalize_contract(contract.name)
-		msg = str(err.exception)
+		msg = self._finalize_error(contract)
 		self.assertIn("Cannot finalize contract", msg)
-		self.assertIn("payment milestone", msg.lower())
+		self.assertIn("At least one payment milestone is required", msg)
+
+	def test_finalize_completeness_missing_required_details(self):
+		client = self._client()
+		deal = self._deal(client)
+		contract = self._contract(client, deal)
+		frappe.db.set_value("Service Contract", contract.name, {"start_date": None, "end_date": None})
+		contract = frappe.get_doc("Service Contract", contract.name)
+		msg = self._finalize_error(contract)
+		self.assertIn("Start Date is required", msg)
+		self.assertIn("End Date is required", msg)
+
+	def test_finalize_completeness_split_not_100(self):
+		client = self._client()
+		deal = self._deal(client)
+		contract = self._contract(client, deal)
+		frappe.db.set_value(
+			"Contract Payment Milestone",
+			contract.payment_milestones[0].name,
+			{"payment_percent": 30, "amount": 30000},
+		)
+		contract = frappe.get_doc("Service Contract", contract.name)
+		msg = self._finalize_error(contract)
+		self.assertIn("Payment split must total 100%", msg)
 
 	def test_finalize_revert_on_project_failure(self):
 		client = self._client()
 		deal = self._deal(client)
 		contract = self._contract(client, deal)
-		real_commit = frappe.db.commit
-		real_rollback = frappe.db.rollback
-		frappe.db.commit = lambda *a, **k: None
-		frappe.db.rollback = lambda *a, **k: None
-		try:
-			with patch(
-				"my_custom_app.business_development.doctype.service_contract.service_contract.ensure_project",
-				side_effect=Exception("boom"),
-			):
-				with self.assertRaises(ValidationError) as err:
-					finalize_contract(contract.name)
-		finally:
-			frappe.db.commit = real_commit
-			frappe.db.rollback = real_rollback
+		with patch(
+			"my_custom_app.business_development.doctype.service_contract.service_contract.ensure_project",
+			side_effect=Exception("boom"),
+		):
+			with self.assertRaises(ValidationError) as err:
+				finalize_contract(contract.name)
 		self.assertIn("Finalization Failed - Please Retry", str(err.exception))
 		doc = frappe.get_doc("Service Contract", contract.name)
 		self.assertEqual(doc.status, "Draft")
