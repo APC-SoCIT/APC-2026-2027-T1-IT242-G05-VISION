@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 import frappe
+from frappe.exceptions import AuthenticationError
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils.password import check_password
 
@@ -69,7 +70,8 @@ class TestAdminEditAndDelete(FrappeTestCase):
 		user.reload()
 		self.assertTrue(result["ok"])
 		self.assertEqual(check_password(user.name, self.password), user.name)
-		self.assertNotEqual(check_password(user.name, new_password), user.name)
+		with self.assertRaises(AuthenticationError):
+			check_password(user.name, new_password)
 
 	def test_edit_user_keeps_sessions_when_nothing_changes(self):
 		user = self._create_user("edit-same", ["COO"])

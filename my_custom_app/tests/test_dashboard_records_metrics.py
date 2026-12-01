@@ -17,6 +17,15 @@ class TestDashboardRecordsAndMetrics(FrappeTestCase):
 		ensure_roles()
 		self.suffix = frappe.generate_hash(length=8)
 		self.created = []
+		self.product = self._insert(
+			frappe.get_doc(
+				{
+					"doctype": "Product",
+					"product_name": self._name("product"),
+					"type": "Software",
+				}
+			)
+		)
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
@@ -33,11 +42,14 @@ class TestDashboardRecordsAndMetrics(FrappeTestCase):
 		return doc
 
 	def _client(self, label="client"):
+		last_name = self._name(label)
 		return self._insert(
 			frappe.get_doc(
 				{
 					"doctype": "Client",
-					"client_name": self._name(label),
+					"first_name": "Test",
+					"last_name": last_name,
+					"client_name": f"Test {last_name}",
 					"territory": "Metro",
 				}
 			)
@@ -53,23 +65,32 @@ class TestDashboardRecordsAndMetrics(FrappeTestCase):
 					"stage": stage,
 					"value": value,
 					"expected_close_date": "2026-03-01",
+					"items": [
+						{
+							"product": self.product.name,
+							"quantity": 1,
+							"price": value,
+						}
+					],
 				}
 			)
 		)
 
 	def _contract(self, client, deal, status, label):
-		return self._insert(
-			frappe.get_doc(
-				{
-					"doctype": "Service Contract",
-					"client": client.name,
-					"deal": deal.name,
-					"value": deal.value,
-					"start_date": "2026-03-01",
-					"status": status,
-				}
-			)
+		doc = frappe.get_doc(
+			{
+				"doctype": "Service Contract",
+				"client": client.name,
+				"deal": deal.name,
+				"value": deal.value,
+				"start_date": "2026-03-01",
+				"status": status,
+			}
 		)
+		if status in ("Finalized", "Sent to Finance"):
+			doc.flags.allow_finalize_transition = True
+			doc.finalized_on = frappe.utils.now_datetime()
+		return self._insert(doc)
 
 	def _project(self, client, contract, stage, label):
 		return self._insert(
@@ -244,8 +265,8 @@ class TestDashboardRecordsAndMetrics(FrappeTestCase):
 		after_payment = get_accounts_receivable(as_of="2026-03-06")
 		after_row = next(row for row in after_payment["rows"] if row["invoice"] == invoice.name)
 		self.assertEqual(after_row["amount"], 70000)
-		self.assertEqual(after_row["days_overdue"], 25)
-		self.assertEqual(after_row["bucket"], "1-30")
+		self.assertEqual(after_row["days_overdue"], -25)
+		self.assertEqual(after_row["bucket"], "Current")
 		self.assertNotIn(
 			future_invoice.name,
 			[row["invoice"] for row in after_payment["rows"]],

@@ -34,6 +34,15 @@
 							>Finalize Contract</AppButton
 						>
 						<AppButton
+							v-if="doc.status === 'Draft' && !editing"
+							variant="outline"
+							theme="red"
+							size="sm"
+							:loading="deleting"
+							@click="showDeleteConfirm = true"
+							>Delete Draft</AppButton
+						>
+						<AppButton
 							v-if="!editing"
 							variant="outline"
 							size="sm"
@@ -325,6 +334,14 @@
 		:loading="finalizing"
 		@confirm="finalizeContract"
 	/>
+	<AppConfirmDialog
+		v-model="showDeleteConfirm"
+		title="Delete Draft Contract"
+		message="Delete this draft contract? This cannot be undone."
+		confirm-label="Delete Draft"
+		:loading="deleting"
+		@confirm="deleteDraft"
+	/>
 	<FinanceFormDialog
 		v-if="canInvoice"
 		v-model="showInvoice"
@@ -374,6 +391,8 @@ const saving = ref(false)
 const historyRefreshKey = ref(0)
 const showFinalizeConfirm = ref(false)
 const finalizing = ref(false)
+const showDeleteConfirm = ref(false)
+const deleting = ref(false)
 const form = reactive({
 	start_date: '',
 	end_date: '',
@@ -615,6 +634,24 @@ async function finalizeContract() {
 		showToast(e?.messages?.[0] || e?.message || 'Finalization Failed - Please Retry.', 'error')
 	} finally {
 		finalizing.value = false
+	}
+}
+
+async function deleteDraft() {
+	deleting.value = true
+	try {
+		await call('frappe.client.delete', {
+			doctype: 'Service Contract',
+			name: props.contractName,
+		})
+		showDeleteConfirm.value = false
+		show.value = false
+		showToast('Draft Contract Deleted')
+		emit('updated')
+	} catch (e) {
+		showToast(e?.messages?.[0] || e?.message || 'Failed to delete draft', 'error')
+	} finally {
+		deleting.value = false
 	}
 }
 
