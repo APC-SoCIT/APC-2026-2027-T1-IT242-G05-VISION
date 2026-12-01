@@ -11,6 +11,7 @@ const props = defineProps({
 
 const TONES = {
 	Draft: 'neutral',
+	'Not started': 'neutral',
 	Kickoff: 'neutral',
 	Chat: 'neutral',
 	Call: 'neutral',

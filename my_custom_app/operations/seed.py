@@ -39,7 +39,7 @@ def run():
 		("Web Portal", "Deployed", "2026-04-30", "2026-04-24"),  # on time
 		("ERP Integration", "Deployed", "2026-06-30", "2026-07-14"),  # late
 		("Mobile App", "Development", "2026-11-30", None),  # active
-		("Data Dashboard", "Kickoff", "2027-03-31", None),  # active
+		("Data Dashboard", "Not started", "2027-03-31", None),  # active
 	]
 	projects = []
 	for c, (ptype, stage, committed, actual) in zip(contracts, project_specs, strict=False):
@@ -59,7 +59,7 @@ def run():
 
 	clients = frappe.get_all("Client", pluck="name")
 	logs = [
-		(0, "2026-08-04", "Call", "Kickoff check-in"),
+		(0, "2026-08-04", "Call", "Not started check-in"),
 		(1, "2026-08-19", "Email", "Sent revised timeline"),
 		(2, "2026-09-02", "Meeting", "Requirements review"),
 		(3, "2026-09-10", "Chat", "Quick question on invoice"),
