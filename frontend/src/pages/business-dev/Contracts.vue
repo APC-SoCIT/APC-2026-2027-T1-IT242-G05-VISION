@@ -52,7 +52,12 @@ function onContractCreated(doc) {
 	showToast(`Contract for "${dealTitle(doc.deal)}" added`)
 }
 
-const statusOptions = ['Draft', 'Under Negotiation', 'Finalized', 'Sent to Finance']
+const statusOptions = ['Draft', 'Under Negotiation', 'Sent to Finance']
+
+const readonlyStatuses = ['Finalized', 'Sent to Finance']
+function isFinalizedLike(status) {
+	return readonlyStatuses.includes(status)
+}
 
 async function updateStatus(contract, newStatus) {
 	try {
@@ -180,8 +185,9 @@ function clearSearch() {
 							<td>{{ c.client }}</td>
 							<td class="num">{{ formatCurrency(c.value) }}</td>
 							<td @click.stop @keydown.stop>
+								<StatusBadge v-if="isFinalizedLike(c.status)" :value="c.status" />
 								<select
-									v-if="canWrite"
+									v-else-if="canWrite"
 									:value="c.status"
 									class="status-select"
 									:class="statusClass(c.status)"
