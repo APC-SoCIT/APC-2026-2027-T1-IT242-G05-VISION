@@ -117,6 +117,9 @@
 					<div v-if="!percentMatches" class="balance bad">
 						Payment split must total 100%.
 					</div>
+					<div v-if="duplicateMilestoneName" class="balance bad">
+						Milestone names must be unique — "{{ duplicateMilestoneName }}" is repeated.
+					</div>
 					<div
 						v-else-if="dealValue > 0"
 						class="balance"
@@ -273,6 +276,17 @@ const percentTotalDisplay = computed(() =>
 	percentTotal.value.toLocaleString('en-PH', { maximumFractionDigits: 2, minimumFractionDigits: 0 })
 )
 const percentMatches = computed(() => Math.abs(percentTotal.value - 100) < 0.01)
+const duplicateMilestoneName = computed(() => {
+	const seen = new Set()
+	for (const m of milestones.value) {
+		const name = String(m.milestone_name || '').trim()
+		const key = name.toLowerCase()
+		if (!key) continue
+		if (seen.has(key)) return name
+		seen.add(key)
+	}
+	return ''
+})
 
 function onPercentInput(m, value) {
 	const percent = Math.max(0, toNumber(value))
@@ -300,7 +314,7 @@ function normalizeDate(value) {
 	return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : ''
 }
 
-function applyImport(values) {
+async function applyImport(values) {
 	importError.value = ''
 	const matchText = String(values.deal || values.deal_title || '').trim()
 	const matchedDeal = (dealsResource.data || []).find(
@@ -312,6 +326,7 @@ function applyImport(values) {
 	form.start_date = normalizeDate(values.start_date)
 	form.end_date = normalizeDate(values.end_date)
 	form.terms_and_conditions = String(values.terms_and_conditions || '')
+	await syncDealValue(dealName)
 	if (Array.isArray(values.milestones) && values.milestones.length) {
 		milestones.value = values.milestones.map((m) => {
 			const row = {
@@ -338,21 +353,19 @@ function onImportUnavailable() {
 
 // Real deal value, read from the database (Deal.value, or the sum of its items)
 const dealValue = ref(0)
-watch(
-	() => form.deal,
-	async (d) => {
+async function syncDealValue(d) {
+	dealValue.value = 0
+	if (!d) return 0
+	try {
+		const doc = await call('frappe.client.get', { doctype: 'Deal', name: d })
+		const fromItems = (doc.items || []).reduce((s, i) => s + (Number(i.amount) || 0), 0)
+		dealValue.value = Number(doc.value) || fromItems
+	} catch (e) {
 		dealValue.value = 0
-		if (!d) return
-		try {
-			const doc = await call('frappe.client.get', { doctype: 'Deal', name: d })
-			const fromItems = (doc.items || []).reduce((s, i) => s + (Number(i.amount) || 0), 0)
-			dealValue.value = Number(doc.value) || fromItems
-		} catch (e) {
-			dealValue.value = 0
-		}
-	},
-	{ immediate: true }
-)
+	}
+	return dealValue.value
+}
+watch(() => form.deal, (d) => syncDealValue(d), { immediate: true })
 
 const remaining = computed(() => Math.round((dealValue.value - totalValue.value) * 100) / 100)
 const matches = computed(() => dealValue.value <= 0 || Math.abs(remaining.value) < 0.01)
@@ -421,7 +434,8 @@ const canSubmit = computed(
 				Number(m.amount) > 0 &&
 				Number(m.payment_percent) > 0
 		) &&
-		percentMatches.value
+		percentMatches.value &&
+		!duplicateMilestoneName.value
 )
 
 const createContract = createResource({

@@ -14,9 +14,19 @@
 			<div class="deal-detail" v-else-if="doc">
 				<div class="dd-header">
 					<span class="dd-stage-badge">{{ doc.stage }}</span>
-					<AppButton v-if="!editing" variant="outline" size="sm" @click="startEdit"
-						>Edit</AppButton
-					>
+					<div class="dd-header-actions">
+						<AppButton
+							v-if="canDraftContract && !editing"
+							variant="solid"
+							theme="gray"
+							size="sm"
+							@click="showDraftContract = true"
+							>Draft Contract</AppButton
+						>
+						<AppButton v-if="!editing" variant="outline" size="sm" @click="startEdit"
+							>Edit</AppButton
+						>
+					</div>
 				</div>
 
 				<!-- VIEW MODE -->
@@ -206,6 +216,12 @@
 			</div>
 		</template>
 	</Dialog>
+	<ContractFormDialog
+		v-model="showDraftContract"
+		:prefill-deal-name="props.dealName"
+		:prefill-client-name="doc?.client || form.client"
+		@created="onContractCreated"
+	/>
 </template>
 
 <script setup>
@@ -216,6 +232,9 @@ import ErrorState from '@/components/ui/ErrorState.vue'
 import AppTextInput from '@/components/ui/AppTextInput.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import RecordHistoryPanel from '@/components/ui/RecordHistoryPanel.vue'
+import ContractFormDialog from '@/pages/business-dev/ContractFormDialog.vue'
+import { session } from '@/data/session'
+import { useToast } from '@/composables/useToast'
 import ChevronDownIcon from '~icons/lucide/chevron-down'
 import PlusIcon from '~icons/lucide/plus'
 import XIcon from '~icons/lucide/x'
@@ -247,8 +266,17 @@ const comments = ref([])
 const historyRefreshKey = ref(0)
 const newComment = ref('')
 const postingComment = ref(false)
+const showDraftContract = ref(false)
+const existingContractName = ref('')
+const { showToast } = useToast()
 
 const dialogTitle = computed(() => doc.value?.deal_title || 'Deal')
+const canDraftContract = computed(
+	() =>
+		session.canWrite('Service Contract') &&
+		doc.value?.stage === 'Won' &&
+		!existingContractName.value
+)
 
 function formatUser(email) {
 	if (!email) return 'Unknown'
@@ -351,6 +379,22 @@ function cancelEdit() {
 	editing.value = false
 }
 
+async function loadDealContract() {
+	existingContractName.value = ''
+	if (!props.dealName) return
+	try {
+		const rows = await call('frappe.client.get_list', {
+			doctype: 'Service Contract',
+			filters: { deal: props.dealName },
+			fields: ['name'],
+			limit_page_length: 1,
+		})
+		existingContractName.value = rows?.[0]?.name || ''
+	} catch (e) {
+		existingContractName.value = ''
+	}
+}
+
 async function loadDeal() {
 	if (!props.dealName) return
 	dealLoading.value = true
@@ -367,6 +411,7 @@ async function loadDeal() {
 			price: i.price,
 			_key: i.name || Math.random().toString(36).slice(2),
 		}))
+		await loadDealContract()
 		loadedSnapshot = snapshotForm()
 	} catch (e) {
 		doc.value = null
@@ -374,6 +419,12 @@ async function loadDeal() {
 	} finally {
 		dealLoading.value = false
 	}
+}
+
+function onContractCreated(contract) {
+	existingContractName.value = contract?.name || 'Draft'
+	showToast('Draft Contract Saved')
+	emit('updated')
 }
 
 async function loadComments() {
@@ -445,8 +496,10 @@ watch(show, async (v) => {
 	if (v) {
 		editing.value = false
 		showComments.value = false
+		showDraftContract.value = false
 		doc.value = null
 		dealError.value = ''
+		existingContractName.value = ''
 		clientsResource.reload()
 		productsResource.reload()
 		await loadDeal()
@@ -479,6 +532,11 @@ watch(show, async (v) => {
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--space-3);
+}
+.dd-header-actions {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
 }
 .dd-stage-badge {
 	background: var(--color-amber-100);

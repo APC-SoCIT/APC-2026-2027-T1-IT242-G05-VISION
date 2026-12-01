@@ -83,7 +83,7 @@ class TestClientPayments(FrappeTestCase):
 
 	def test_payment_cannot_exceed_outstanding(self):
 		with self.assertRaises(ValidationError) as error:
-			self._payment(50001).insert(ignore_permissions=True)
+			self._payment(75001).insert(ignore_permissions=True)
 		self.assertIn("outstanding balance", str(error.exception))
 
 	def test_full_payment_marks_invoice_paid_and_rollback(self):

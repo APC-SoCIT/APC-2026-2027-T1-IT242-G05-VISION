@@ -11,6 +11,7 @@ class TestRoleAccess(FrappeTestCase):
 		frappe.set_user("Administrator")
 		ensure_roles()
 		self.suffix = frappe.generate_hash(length=8)
+		self.user_index = 0
 		self.created_users = []
 
 	def tearDown(self):
@@ -20,7 +21,10 @@ class TestRoleAccess(FrappeTestCase):
 				frappe.delete_doc("User", name, force=True, ignore_permissions=True)
 
 	def _user_with_role(self, role):
-		account_name = f"role-{role.lower().replace(' ', '-')}-{self.suffix}"
+		self.user_index += 1
+		account_name = (
+			f"role-{role.lower().replace(' ', '-')}-{self.suffix}-{self.user_index}"
+		)
 		doc = frappe.get_doc(
 			{
 				"doctype": "User",

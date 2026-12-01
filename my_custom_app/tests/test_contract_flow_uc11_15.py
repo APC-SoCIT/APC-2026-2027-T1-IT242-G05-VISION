@@ -17,6 +17,15 @@ class TestContractFlowUC1115(FrappeTestCase):
 		ensure_roles()
 		self.suffix = frappe.generate_hash(length=8)
 		self.created = []
+		self.product = self._insert(
+			frappe.get_doc(
+				{
+					"doctype": "Product",
+					"product_name": f"UC11 Product {self.suffix}",
+					"type": "Software",
+				}
+			)
+		)
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
@@ -44,6 +53,13 @@ class TestContractFlowUC1115(FrappeTestCase):
 					"stage": "Won",
 					"value": value,
 					"expected_close_date": "2026-12-31",
+					"items": [
+						{
+							"product": self.product.name,
+							"quantity": 1,
+							"price": value,
+						}
+					],
 				}
 			)
 		)
@@ -103,6 +119,55 @@ class TestContractFlowUC1115(FrappeTestCase):
 				],
 			)
 		self.assertIn("Payment split must total 100%", str(err.exception))
+
+	def test_duplicate_milestone_name_rejected(self):
+		client = self._client()
+		deal = self._deal(client)
+		with self.assertRaises(ValidationError) as err:
+			self._contract(
+				client,
+				deal,
+				milestones=[
+					{
+						"milestone_name": "Down Payment",
+						"payment_condition": "On signing",
+						"payment_percent": 50,
+						"amount": 50000,
+					},
+					{
+						"milestone_name": "Down Payment",
+						"payment_condition": "On completion",
+						"payment_percent": 50,
+						"amount": 50000,
+					},
+				],
+			)
+		self.assertIn("Duplicate milestone name", str(err.exception))
+
+	def test_draft_percent_split_syncs_amounts(self):
+		client = self._client()
+		deal = self._deal(client)
+		contract = self._contract(
+			client,
+			deal,
+			milestones=[
+				{
+					"milestone_name": "Down Payment",
+					"payment_condition": "On signing",
+					"payment_percent": 40,
+					"amount": 1,
+				},
+				{
+					"milestone_name": "Final Payment",
+					"payment_condition": "On completion",
+					"payment_percent": 60,
+					"amount": 1,
+				},
+			],
+		)
+		self.assertEqual(flt(contract.value, 2), 100000)
+		self.assertEqual(flt(contract.payment_milestones[0].amount, 2), 40000)
+		self.assertEqual(flt(contract.payment_milestones[1].amount, 2), 60000)
 
 	def _finalize_error(self, contract):
 		with self.assertRaises(ValidationError) as err:
