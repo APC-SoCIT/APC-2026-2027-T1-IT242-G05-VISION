@@ -91,7 +91,10 @@
 			<div class="card chart-card">
 				<div class="indicator-row">
 					<div class="card-label">Product Type Performance</div>
-					<MetricIndicator :level="productTypeLevel" :rule="ruleText('productTypePerformance')" />
+					<MetricIndicator
+						:level="productTypeLevel"
+						:rule="ruleText('productTypePerformance')"
+					/>
 				</div>
 				<BarList
 					:rows="productTypeBarRows"
@@ -340,11 +343,10 @@ const summaryMetrics = computed(() => {
 		{
 			label: 'DEALS PER STAGE',
 			value: dealsPerStage || '0',
-			level: ragLevel(
-				'dealsPerStage',
-				stageCounts.length ? Math.min(...stageCounts) : null,
-				{ error: recordsError, empty: !stageCounts.length }
-			),
+			level: ragLevel('dealsPerStage', stageCounts.length ? Math.min(...stageCounts) : null, {
+				error: recordsError,
+				empty: !stageCounts.length,
+			}),
 			rule: ruleText('dealsPerStage'),
 		},
 		{
@@ -413,7 +415,10 @@ const productTypeLevel = computed(() =>
 	ragLevel(
 		'productTypePerformance',
 		Math.max(0, ...productTypeRows.value.map((r) => Number(r.total_value) || 0)),
-		{ error: Boolean(productType.error && !productType.data), empty: !productTypeRows.value.length }
+		{
+			error: Boolean(productType.error && !productType.data),
+			empty: !productTypeRows.value.length,
+		}
 	)
 )
 const visibleProductTypeRows = computed(() =>

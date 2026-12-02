@@ -118,9 +118,9 @@ class TestOperationsActiveClients(FrappeTestCase):
 		self._project(client, contract, self._name("type-b"), "Testing")
 		self._project(client, contract, self._name("type-c"), "Deployed")
 
-		expected = frappe.db.sql(
-			"SELECT COUNT(DISTINCT client) FROM `tabProject` WHERE stage != 'Deployed'"
-		)[0][0]
+		expected = frappe.db.sql("SELECT COUNT(DISTINCT client) FROM `tabProject` WHERE stage != 'Deployed'")[
+			0
+		][0]
 		actual = frappe.db.sql(DISTINCT_QUERY)[0][0]
 
 		self.assertEqual(actual, expected)

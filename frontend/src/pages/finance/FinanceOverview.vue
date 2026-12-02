@@ -231,7 +231,9 @@ const asOfLabel = computed(() => formatDateTime(asOfInput.value))
 const burnRows = computed(() => rowsOf(burn)) // [month, revenue, expenses, net_burn]
 const latestBurn = computed(() => burnRows.value[burnRows.value.length - 1])
 const monthIndex = (month) => {
-	const [year, monthNumber] = String(month || '').split('-').map(Number)
+	const [year, monthNumber] = String(month || '')
+		.split('-')
+		.map(Number)
 	return year && monthNumber ? year * 12 + monthNumber - 1 : null
 }
 const burnMonthCount = computed(() => {
@@ -350,7 +352,9 @@ const profitLevel = computed(() =>
 	ragLevel(
 		'projectProfitabilityMargin',
 		companyTotal.value
-			? (Number(companyTotal.value[4] || 0) / Math.max(1, Number(companyTotal.value[2] || 0))) * 100
+			? (Number(companyTotal.value[4] || 0) /
+					Math.max(1, Number(companyTotal.value[2] || 0))) *
+					100
 			: null,
 		{ error: Boolean(profit.error && !profit.data), empty: !companyTotal.value }
 	)
@@ -405,7 +409,11 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 					<button type="button" @click="setRange(quarterRange(-1))">Last quarter</button>
 					<button type="button" @click="setRange(yearRange())">This year</button>
 					<span class="as-of-label">A/R as of</span>
-					<input type="date" v-model="asOfInput" aria-label="Accounts receivable as of date" />
+					<input
+						type="date"
+						v-model="asOfInput"
+						aria-label="Accounts receivable as of date"
+					/>
 					<span v-if="asOfError" class="as-of-error">{{ asOfError }}</span>
 				</div>
 				<div class="record-filters">
@@ -455,7 +463,10 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 				<template v-else-if="aging.error && !aging.data">
 					<div class="label indicator-row">
 						OUTSTANDING (A/R) AS OF {{ asOfLabel }}
-						<MetricIndicator :level="agingLevel" :rule="ruleText('accountsReceivableAging')" />
+						<MetricIndicator
+							:level="agingLevel"
+							:rule="ruleText('accountsReceivableAging')"
+						/>
 					</div>
 					<div class="value">—</div>
 					<div class="sub sub--error">
@@ -468,7 +479,10 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 				<template v-else>
 					<div class="label indicator-row">
 						OUTSTANDING (A/R) AS OF {{ asOfLabel }}
-						<MetricIndicator :level="agingLevel" :rule="ruleText('accountsReceivableAging')" />
+						<MetricIndicator
+							:level="agingLevel"
+							:rule="ruleText('accountsReceivableAging')"
+						/>
 					</div>
 					<div class="value">{{ peso(totalOutstanding) }}</div>
 					<div class="sub">{{ agingRows.length }} unpaid invoices</div>
@@ -514,7 +528,10 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 				<template v-else-if="profit.error && !profit.data">
 					<div class="label indicator-row">
 						NET PROFIT
-						<MetricIndicator :level="profitLevel" :rule="ruleText('projectProfitabilityMargin')" />
+						<MetricIndicator
+							:level="profitLevel"
+							:rule="ruleText('projectProfitabilityMargin')"
+						/>
 					</div>
 					<div class="value">—</div>
 					<div class="sub sub--error">
@@ -527,7 +544,10 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 				<template v-else>
 					<div class="label indicator-row">
 						NET PROFIT
-						<MetricIndicator :level="profitLevel" :rule="ruleText('projectProfitabilityMargin')" />
+						<MetricIndicator
+							:level="profitLevel"
+							:rule="ruleText('projectProfitabilityMargin')"
+						/>
 					</div>
 					<div class="value" :class="{ loss: profitNet < 0 }">{{ peso(profitNet) }}</div>
 					<div class="sub">{{ profitMargin }} margin</div>
@@ -602,7 +622,10 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 		<div class="card">
 			<div class="indicator-row">
 				<div class="card-label">Total Revenue by Period</div>
-				<MetricIndicator :level="periodRevenueLevel" :rule="ruleText('totalRevenueByPeriod')" />
+				<MetricIndicator
+					:level="periodRevenueLevel"
+					:rule="ruleText('totalRevenueByPeriod')"
+				/>
 			</div>
 			<div class="muted note">Paid invoices only, summed by issue month.</div>
 			<ErrorState
@@ -621,7 +644,10 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 				<div v-for="r in periodRevenueRows" :key="r[0]" class="bar-row">
 					<div class="bar-label">{{ r[0] }}</div>
 					<div class="bar-track">
-						<div class="bar-fill" :style="{ width: width(r[1], maxPeriodRevenue) }"></div>
+						<div
+							class="bar-fill"
+							:style="{ width: width(r[1], maxPeriodRevenue) }"
+						></div>
 					</div>
 					<div class="bar-value">{{ peso(r[1]) }}</div>
 				</div>
@@ -631,7 +657,10 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 		<div class="card profit-card">
 			<div class="indicator-row">
 				<div class="card-label">Project Profitability (paid revenue minus expenses)</div>
-				<MetricIndicator :level="profitLevel" :rule="ruleText('projectProfitabilityMargin')" />
+				<MetricIndicator
+					:level="profitLevel"
+					:rule="ruleText('projectProfitabilityMargin')"
+				/>
 			</div>
 			<ErrorState
 				v-if="profit.error"

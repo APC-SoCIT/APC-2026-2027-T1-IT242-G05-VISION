@@ -169,7 +169,11 @@ class ServiceContract(Document):
 				changes.append(f"milestone removed: {old.milestone_name!r}")
 				continue
 			for f in ("milestone_name", "payment_condition", "payment_percent", "amount", "is_paid"):
-				if flt(old.get(f), 6) != flt(new.get(f), 6) if isinstance(old.get(f), (int, float)) or isinstance(new.get(f), (int, float)) else old.get(f) != new.get(f):
+				if (
+					flt(old.get(f), 6) != flt(new.get(f), 6)
+					if isinstance(old.get(f), int | float) or isinstance(new.get(f), int | float)
+					else old.get(f) != new.get(f)
+				):
 					changes.append(f"{old.milestone_name or name}.{f}: {old.get(f)!r} -> {new.get(f)!r}")
 		for row in self.payment_milestones:
 			if row.name and row.name in old_rows:
@@ -210,7 +214,9 @@ def finalize_contract(name):
 
 
 @frappe.whitelist()
-def edit_finalized_contract(name, payment_milestones=None, payment_terms_days=None, terms_and_conditions=None):
+def edit_finalized_contract(
+	name, payment_milestones=None, payment_terms_days=None, terms_and_conditions=None
+):
 	doc = frappe.get_doc("Service Contract", name)
 	doc.check_permission("write")
 	if doc.status not in FINALIZED_STATUSES:
@@ -249,7 +255,9 @@ def edit_finalized_contract(name, payment_milestones=None, payment_terms_days=No
 				"reference_doctype": "Service Contract",
 				"reference_name": doc.name,
 				"content": _("Finalized contract edited by {0} at {1}:<br>{2}").format(
-					frappe.session.user, now_datetime(), "<br>".join(frappe.utils.escape_html(c) for c in changes)
+					frappe.session.user,
+					now_datetime(),
+					"<br>".join(frappe.utils.escape_html(c) for c in changes),
 				),
 			}
 		).insert(ignore_permissions=True)

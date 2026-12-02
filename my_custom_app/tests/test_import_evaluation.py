@@ -55,9 +55,7 @@ class TestImportEvaluation(unittest.TestCase):
 	def test_normalize_field(self):
 		self.assertEqual(normalize_field("amount", "₱1,200.50"), "1200.50")
 		self.assertEqual(
-			normalize_field(
-				"milestones", [{"milestone_name": " Downpayment ", "amount": "1,000"}]
-			),
+			normalize_field("milestones", [{"milestone_name": " Downpayment ", "amount": "1,000"}]),
 			[("downpayment", "1000.00")],
 		)
 		self.assertEqual(normalize_field("vendor", "  Acme   Corp "), "acme corp")

@@ -158,7 +158,10 @@ function openRecord(record) {
 				<template v-else-if="onTime.error && !onTime.data">
 					<div class="label indicator-row">
 						ON-TIME DELIVERY
-						<MetricIndicator :level="onTimeLevel" :rule="ruleText('onTimeDeliveryRate')" />
+						<MetricIndicator
+							:level="onTimeLevel"
+							:rule="ruleText('onTimeDeliveryRate')"
+						/>
 					</div>
 					<div class="value">—</div>
 					<div class="sub sub--error">
@@ -171,7 +174,10 @@ function openRecord(record) {
 				<template v-else>
 					<div class="label indicator-row">
 						ON-TIME DELIVERY
-						<MetricIndicator :level="onTimeLevel" :rule="ruleText('onTimeDeliveryRate')" />
+						<MetricIndicator
+							:level="onTimeLevel"
+							:rule="ruleText('onTimeDeliveryRate')"
+						/>
 					</div>
 					<div class="value">{{ Number(onTimeRow?.[2] ?? 0).toFixed(1) }}%</div>
 					<div class="sub" v-if="onTimeRow">
@@ -188,7 +194,10 @@ function openRecord(record) {
 				<template v-else-if="cycle.error && !cycle.data">
 					<div class="label indicator-row">
 						AVG PROJECT CYCLE TIME
-						<MetricIndicator :level="cycleLevel" :rule="ruleText('averageProjectCycleTime')" />
+						<MetricIndicator
+							:level="cycleLevel"
+							:rule="ruleText('averageProjectCycleTime')"
+						/>
 					</div>
 					<div class="value">—</div>
 					<div class="sub sub--error">
@@ -201,7 +210,10 @@ function openRecord(record) {
 				<template v-else>
 					<div class="label indicator-row">
 						AVG PROJECT CYCLE TIME
-						<MetricIndicator :level="cycleLevel" :rule="ruleText('averageProjectCycleTime')" />
+						<MetricIndicator
+							:level="cycleLevel"
+							:rule="ruleText('averageProjectCycleTime')"
+						/>
 					</div>
 					<div class="value">{{ Math.round(cycleRow?.[1] ?? 0) }} days</div>
 					<div class="sub" v-if="cycleRow">
@@ -218,7 +230,10 @@ function openRecord(record) {
 				<template v-else-if="activeDistinct.error && !activeDistinct.data">
 					<div class="label indicator-row">
 						ACTIVE CLIENTS
-						<MetricIndicator :level="activeLevel" :rule="ruleText('activeClientCount')" />
+						<MetricIndicator
+							:level="activeLevel"
+							:rule="ruleText('activeClientCount')"
+						/>
 					</div>
 					<div class="value">—</div>
 					<div class="sub sub--error">
@@ -231,7 +246,10 @@ function openRecord(record) {
 				<template v-else>
 					<div class="label indicator-row">
 						ACTIVE CLIENTS
-						<MetricIndicator :level="activeLevel" :rule="ruleText('activeClientCount')" />
+						<MetricIndicator
+							:level="activeLevel"
+							:rule="ruleText('activeClientCount')"
+						/>
 					</div>
 					<div class="value">{{ activeTotal }}</div>
 					<div class="sub">with a project in progress</div>

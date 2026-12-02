@@ -368,7 +368,8 @@ function applyImport(values) {
 			clientForm.first_name = parts.shift() || ''
 			clientForm.last_name = parts.join(' ')
 		}
-		if (values.street_barangay !== undefined) clientForm.street_barangay = values.street_barangay
+		if (values.street_barangay !== undefined)
+			clientForm.street_barangay = values.street_barangay
 		else if (values.address !== undefined) clientForm.street_barangay = values.address
 		if (values.city_municipality !== undefined) {
 			clientForm.city_municipality = values.city_municipality
@@ -415,7 +416,7 @@ function submit() {
 								`${clientForm.first_name.trim()} ${clientForm.last_name.trim()}`.trim() ||
 								clientForm.client_name,
 						},
-					}
+				  }
 				: { existing: form.client },
 			items: validItems.value.map((i) => ({
 				...(i.isNew
