@@ -39,7 +39,9 @@
 						@imported="applyImport"
 						@unavailable="onImportUnavailable"
 					/>
-					<span v-if="imported" class="imported-note">Imported — review before saving</span>
+					<span v-if="imported" class="imported-note"
+						>Imported — review before saving</span
+					>
 				</div>
 
 				<div class="field-row">
@@ -99,12 +101,7 @@
 							/>
 						</div>
 					</div>
-					<AppButton
-						variant="outline"
-						size="sm"
-						class="add-row"
-						@click="addMilestone()"
-					>
+					<AppButton variant="outline" size="sm" class="add-row" @click="addMilestone()">
 						<template #prefix><PlusIcon aria-hidden="true" /></template>
 						Add milestone
 					</AppButton>
@@ -273,7 +270,10 @@ const percentTotal = computed(() =>
 	round6(milestones.value.reduce((s, m) => s + (Number(m.payment_percent) || 0), 0))
 )
 const percentTotalDisplay = computed(() =>
-	percentTotal.value.toLocaleString('en-PH', { maximumFractionDigits: 2, minimumFractionDigits: 0 })
+	percentTotal.value.toLocaleString('en-PH', {
+		maximumFractionDigits: 2,
+		minimumFractionDigits: 0,
+	})
 )
 const percentMatches = computed(() => Math.abs(percentTotal.value - 100) < 0.01)
 const duplicateMilestoneName = computed(() => {
@@ -365,7 +365,11 @@ async function syncDealValue(d) {
 	}
 	return dealValue.value
 }
-watch(() => form.deal, (d) => syncDealValue(d), { immediate: true })
+watch(
+	() => form.deal,
+	(d) => syncDealValue(d),
+	{ immediate: true }
+)
 
 const remaining = computed(() => Math.round((dealValue.value - totalValue.value) * 100) / 100)
 const matches = computed(() => dealValue.value <= 0 || Math.abs(remaining.value) < 0.01)

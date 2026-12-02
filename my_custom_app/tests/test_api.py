@@ -26,7 +26,7 @@ class TestCreateDealWithDetails(FrappeTestCase):
 		self.created.append(("Deal", deal["name"]))
 		if client.get("new"):
 			self.created.append(("Client", deal["client"]))
-		for item, row in zip(items, deal.get("items", [])):
+		for item, row in zip(items, deal.get("items", []), strict=False):
 			if item.get("new_product"):
 				self.created.append(("Product", row.get("product")))
 		return deal

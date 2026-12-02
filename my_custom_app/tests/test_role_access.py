@@ -22,9 +22,7 @@ class TestRoleAccess(FrappeTestCase):
 
 	def _user_with_role(self, role):
 		self.user_index += 1
-		account_name = (
-			f"role-{role.lower().replace(' ', '-')}-{self.suffix}-{self.user_index}"
-		)
+		account_name = f"role-{role.lower().replace(' ', '-')}-{self.suffix}-{self.user_index}"
 		doc = frappe.get_doc(
 			{
 				"doctype": "User",

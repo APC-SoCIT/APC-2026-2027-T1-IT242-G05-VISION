@@ -33,8 +33,16 @@
 					label="City / Municipality"
 					placeholder="e.g. Makati City"
 				/>
-				<AppTextInput v-model="form.province" label="Province" placeholder="e.g. Metro Manila" />
-				<AppTextInput v-model="form.postal_code" label="Postal Code" placeholder="e.g. 1203" />
+				<AppTextInput
+					v-model="form.province"
+					label="Province"
+					placeholder="e.g. Metro Manila"
+				/>
+				<AppTextInput
+					v-model="form.postal_code"
+					label="Postal Code"
+					placeholder="e.g. 1203"
+				/>
 				<AppTextInput v-model="form.country" label="Country" />
 				<AppTextInput v-model="form.contact_person" label="Contact Person" />
 				<AppTextInput v-model="form.contact_email" type="email" label="Contact Email" />
@@ -104,8 +112,8 @@ const form = reactive({
 	territory: '',
 })
 
-const canSave = computed(() =>
-	isEdit.value || (!!form.first_name.trim() && !!form.last_name.trim())
+const canSave = computed(
+	() => isEdit.value || (!!form.first_name.trim() && !!form.last_name.trim())
 )
 
 const loading = ref(false)
@@ -198,9 +206,7 @@ function submit() {
 	const payload = { ...form }
 	const fullName = `${form.first_name.trim()} ${form.last_name.trim()}`.trim()
 	if (fullName) payload.client_name = fullName
-	const doc = isEdit.value
-		? { ...loaded.value, ...payload }
-		: { doctype: 'Client', ...payload }
+	const doc = isEdit.value ? { ...loaded.value, ...payload } : { doctype: 'Client', ...payload }
 	activeResource.value.submit(
 		{ doc },
 		{

@@ -331,9 +331,7 @@ def get_accounts_receivable(as_of=None):
 		ignore_permissions=True,
 	)
 	eligible_names = [
-		row.name
-		for row in invoices
-		if not row.issue_date or getdate(row.issue_date) <= as_of_date
+		row.name for row in invoices if not row.issue_date or getdate(row.issue_date) <= as_of_date
 	]
 	payments_by_invoice = {}
 	if eligible_names:
@@ -381,9 +379,7 @@ def get_accounts_receivable(as_of=None):
 	return {
 		"as_of": str(as_of_date),
 		"rows": rows,
-		"buckets": [
-			{"bucket": bucket, "total": bucket_totals[bucket]} for bucket in AR_AGING_BUCKETS
-		],
+		"buckets": [{"bucket": bucket, "total": bucket_totals[bucket]} for bucket in AR_AGING_BUCKETS],
 		"total_outstanding": sum(row["amount"] for row in rows),
 	}
 
@@ -398,17 +394,17 @@ def _version_changes(data):
 
 	changes = []
 	for change in parsed.get("changed") or []:
-		if isinstance(change, (list, tuple)) and len(change) >= 3:
+		if isinstance(change, list | tuple) and len(change) >= 3:
 			changes.append({"field": change[0], "old": change[1], "new": change[2]})
 
 	for row in parsed.get("row_changed") or []:
-		if not isinstance(row, (list, tuple)) or not row:
+		if not isinstance(row, list | tuple) or not row:
 			continue
 		field_diffs = row[-1]
-		if not isinstance(field_diffs, (list, tuple)):
+		if not isinstance(field_diffs, list | tuple):
 			continue
 		for diff in field_diffs:
-			if isinstance(diff, (list, tuple)) and len(diff) >= 3:
+			if isinstance(diff, list | tuple) and len(diff) >= 3:
 				changes.append({"field": diff[0], "old": diff[1], "new": diff[2]})
 
 	return changes
@@ -434,7 +430,7 @@ def _version_field_label(doctype, fieldname):
 def _version_value(value):
 	if value is None or value == "":
 		return "(empty)"
-	if isinstance(value, (list, dict)):
+	if isinstance(value, list | dict):
 		return frappe.as_json(value)
 	return str(value)
 
@@ -447,12 +443,15 @@ def get_record_history(doctype=None, name=None):
 	if not name or not frappe.db.exists(doctype, name):
 		frappe.throw(_("Record not found."))
 
-	metadata = frappe.db.get_value(
-		doctype,
-		name,
-		["creation", "modified", "modified_by", "owner"],
-		as_dict=True,
-	) or {}
+	metadata = (
+		frappe.db.get_value(
+			doctype,
+			name,
+			["creation", "modified", "modified_by", "owner"],
+			as_dict=True,
+		)
+		or {}
+	)
 
 	versions = frappe.get_all(
 		"Version",

@@ -42,12 +42,7 @@
 							@click="showDeleteConfirm = true"
 							>Delete Draft</AppButton
 						>
-						<AppButton
-							v-if="!editing"
-							variant="outline"
-							size="sm"
-							@click="startEdit"
-						>
+						<AppButton v-if="!editing" variant="outline" size="sm" @click="startEdit">
 							{{ isFinalizedLike ? 'Edit Finalized Contract' : 'Edit' }}
 						</AppButton>
 					</div>
@@ -87,7 +82,9 @@
 						</div>
 						<div class="summary-item">
 							<span class="summary-label"
-								>{{ firstMilestoneName }} ({{ percentDisplay(downPaymentPercent) }}%)</span
+								>{{ firstMilestoneName }} ({{
+									percentDisplay(downPaymentPercent)
+								}}%)</span
 							>
 							<span class="summary-value">{{ peso(downPaymentAmount) }}</span>
 						</div>
@@ -117,9 +114,9 @@
 					<div v-if="hasAmountMismatch" class="warn amount-warn" role="alert">
 						<AlertCircleIcon class="warn-icon" aria-hidden="true" />
 						<span>
-							Stored milestone amounts for {{ doc.name }} total {{ peso(viewTotal) }}, but the
-							linked deal value is {{ peso(dealVal) }}. Amounts were preserved and not
-							recalculated.
+							Stored milestone amounts for {{ doc.name }} total {{ peso(viewTotal) }},
+							but the linked deal value is {{ peso(dealVal) }}. Amounts were preserved
+							and not recalculated.
 						</span>
 					</div>
 				</div>
@@ -164,7 +161,9 @@
 						</div>
 						<div class="deal-total">
 							<span>Milestones total: {{ peso(viewTotal) }}</span>
-							<span :class="{ bad: !viewPercentMatches }">{{ percentDisplay(viewPercentTotal) }}%</span>
+							<span :class="{ bad: !viewPercentMatches }"
+								>{{ percentDisplay(viewPercentTotal) }}%</span
+							>
 						</div>
 						<div v-if="!viewPercentMatches" class="warn">
 							<AlertCircleIcon class="warn-icon" aria-hidden="true" />
@@ -177,10 +176,7 @@
 							:key="i"
 							class="milestone-row"
 						>
-							<AppTextInput
-								v-model="m.milestone_name"
-								placeholder="Milestone name"
-							/>
+							<AppTextInput v-model="m.milestone_name" placeholder="Milestone name" />
 							<AppTextInput
 								v-model="m.payment_condition"
 								placeholder="Payment condition"
@@ -224,7 +220,9 @@
 						</AppButton>
 						<div class="deal-total">
 							<span>Total: {{ peso(editTotal) }}</span>
-							<span :class="{ bad: !editPercentMatches }">{{ percentDisplay(editPercentTotal) }}%</span>
+							<span :class="{ bad: !editPercentMatches }"
+								>{{ percentDisplay(editPercentTotal) }}%</span
+							>
 						</div>
 						<div v-if="!editPercentMatches" class="warn">
 							<AlertCircleIcon class="warn-icon" aria-hidden="true" />
@@ -425,12 +423,8 @@ function percentDisplay(n) {
 	})
 }
 
-const isFinalizedLike = computed(() =>
-	['Finalized', 'Sent to Finance'].includes(doc.value?.status)
-)
-const canFinalize = computed(() =>
-	['Draft', 'Under Negotiation'].includes(doc.value?.status)
-)
+const isFinalizedLike = computed(() => ['Finalized', 'Sent to Finance'].includes(doc.value?.status))
+const canFinalize = computed(() => ['Draft', 'Under Negotiation'].includes(doc.value?.status))
 const canDirectStatusEdit = computed(() => !isFinalizedLike.value)
 
 async function loadInvoices() {
@@ -539,7 +533,12 @@ const viewTotal = computed(() =>
 	(doc.value?.payment_milestones || []).reduce((s, m) => s + (Number(m.amount) || 0), 0)
 )
 const viewPercentTotal = computed(() =>
-	round6((doc.value?.payment_milestones || []).reduce((s, m) => s + (Number(m.payment_percent) || 0), 0))
+	round6(
+		(doc.value?.payment_milestones || []).reduce(
+			(s, m) => s + (Number(m.payment_percent) || 0),
+			0
+		)
+	)
 )
 const viewPercentMatches = computed(() => Math.abs(viewPercentTotal.value - 100) < 0.01)
 const dealVal = computed(() => Number(dealInfo.value?.value) || 0)
@@ -556,7 +555,12 @@ const editPercentTotal = computed(() =>
 const editPercentMatches = computed(() => Math.abs(editPercentTotal.value - 100) < 0.01)
 
 const firstMilestone = computed(
-	() => (doc.value?.payment_milestones || [])[0] || { milestone_name: 'Down Payment', amount: 0, payment_percent: 0 }
+	() =>
+		(doc.value?.payment_milestones || [])[0] || {
+			milestone_name: 'Down Payment',
+			amount: 0,
+			payment_percent: 0,
+		}
 )
 const firstMilestoneName = computed(() => firstMilestone.value.milestone_name || 'Down Payment')
 const downPaymentAmount = computed(() => Number(firstMilestone.value.amount) || 0)

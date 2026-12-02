@@ -81,13 +81,7 @@ const filteredClients = computed(() => {
 })
 
 function clientAddress(c) {
-	const parts = [
-		c.street_barangay,
-		c.city_municipality,
-		c.province,
-		c.postal_code,
-		c.country,
-	]
+	const parts = [c.street_barangay, c.city_municipality, c.province, c.postal_code, c.country]
 	const address = parts.filter(Boolean).join(', ')
 	return address || c.address || ''
 }

@@ -19,9 +19,7 @@ def delete_created(created):
 	"""Delete records created by a test in dependency order, including generated links."""
 	targets = list(dict.fromkeys(created))
 	_add_generated_links(targets)
-	for doctype, name in sorted(
-		set(targets), key=lambda row: (DELETE_ORDER.get(row[0], 99), row[1])
-	):
+	for doctype, name in sorted(set(targets), key=lambda row: (DELETE_ORDER.get(row[0], 99), row[1])):
 		_delete(doctype, name)
 
 
@@ -50,6 +48,4 @@ def _delete(doctype, name):
 	try:
 		frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
 	except Exception:
-		frappe.log_error(
-			frappe.get_traceback(), f"Test cleanup failed: {doctype} {name}"
-		)
+		frappe.log_error(frappe.get_traceback(), f"Test cleanup failed: {doctype} {name}")

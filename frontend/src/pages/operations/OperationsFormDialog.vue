@@ -133,10 +133,12 @@ watch(show, async (value) => {
 	if (props.editName) await loadForEdit()
 })
 
-const stageOptions = ['Not started', 'Kickoff', 'Development', 'Testing', 'Deployed'].map((value) => ({
-	label: value,
-	value,
-}))
+const stageOptions = ['Not started', 'Kickoff', 'Development', 'Testing', 'Deployed'].map(
+	(value) => ({
+		label: value,
+		value,
+	})
+)
 const billingOptions = ['Monthly', 'Annual'].map((value) => ({ label: value, value }))
 const channelOptions = ['Email', 'Call', 'Meeting', 'Chat'].map((value) => ({
 	label: value,

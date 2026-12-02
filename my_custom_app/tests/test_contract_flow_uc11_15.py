@@ -1,8 +1,9 @@
-﻿import frappe
+from unittest.mock import patch
+
+import frappe
 from frappe.exceptions import ValidationError
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import flt
-from unittest.mock import patch
 
 from my_custom_app.administration.admin_roles import ensure_roles
 from my_custom_app.business_development.doctype.service_contract.service_contract import (

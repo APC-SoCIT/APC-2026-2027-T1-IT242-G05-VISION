@@ -108,9 +108,7 @@ def _validate_relations():
 	for name in sorted(targets["Service Contract"]):
 		values = frappe.db.get_value("Service Contract", name, ["client", "deal"], as_dict=True)
 		if values.client not in targets["Client"]:
-			problems.append(
-				f"Service Contract {name} client {values.client} is not in the cleanup set"
-			)
+			problems.append(f"Service Contract {name} client {values.client} is not in the cleanup set")
 			targets["Service Contract"].discard(name)
 		elif values.deal not in targets["Deal"]:
 			problems.append(f"Service Contract {name} deal {values.deal} is not in the cleanup set")
@@ -198,12 +196,8 @@ def execute(dry_run=1, confirm=0):
 		print("")
 
 	for row in report["rows"]:
-		children = ", ".join(
-			f"{doctype}={count}" for doctype, count in row["children"].items() if count
-		)
-		history = ", ".join(
-			f"{doctype}={count}" for doctype, count in row["history"].items() if count
-		)
+		children = ", ".join(f"{doctype}={count}" for doctype, count in row["children"].items() if count)
+		history = ", ".join(f"{doctype}={count}" for doctype, count in row["history"].items() if count)
 		print(f"{row['doctype']}: {row['name']}")
 		if children:
 			print(f"  child rows: {children}")
@@ -217,9 +211,7 @@ def execute(dry_run=1, confirm=0):
 	print("")
 
 	if report["blocked"]:
-		frappe.throw(
-			"Cleanup aborted: some targets are still linked to records outside this set."
-		)
+		frappe.throw("Cleanup aborted: some targets are still linked to records outside this set.")
 
 	if dry_run:
 		print("Dry run complete. Re-run with dry_run=0, confirm=1 to delete.")
