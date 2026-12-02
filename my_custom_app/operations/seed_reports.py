@@ -28,12 +28,21 @@ WHERE actual_delivery_date IS NOT NULL AND start_date IS NOT NULL
 		"Active Client Count",
 		"Project",
 		"""
-SELECT project_type AS `Project Type:Data:180`,
+SELECT COALESCE(NULLIF(project_type, ''), 'Unspecified') AS `Project Type:Data:180`,
        COUNT(DISTINCT client) AS `Active Clients:Int:120`
 FROM `tabProject`
 WHERE stage != 'Deployed'
-GROUP BY project_type
+GROUP BY COALESCE(NULLIF(project_type, ''), 'Unspecified')
 ORDER BY `Active Clients:Int:120` DESC
+""",
+	),
+	(
+		"Active Client Distinct Count",
+		"Project",
+		"""
+SELECT COUNT(DISTINCT client) AS `Active Clients:Int:120`
+FROM `tabProject`
+WHERE stage != 'Deployed'
 """,
 	),
 	(
