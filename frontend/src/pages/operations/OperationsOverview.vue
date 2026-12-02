@@ -25,13 +25,20 @@ const rowsOf = (res) => (res.data?.result ?? []).map(cells)
 const onTime = useReport('On-time Delivery Rate')
 const cycle = useReport('Average Project Cycle Time')
 const active = useReport('Active Client Count')
+const activeDistinct = useReport('Active Client Distinct Count')
 const tenure = useReport('Average Client Tenure')
 const cost = useReport('Tool and API Cost Trend')
 
 const onTimeRow = computed(() => rowsOf(onTime)[0]) // [delivered, on_time, rate]
 const cycleRow = computed(() => rowsOf(cycle)[0]) // [count, avg_days]
 const activeRows = computed(() => rowsOf(active)) // [type, clients]
-const activeTotal = computed(() => activeRows.value.reduce((s, r) => s + Number(r[1] || 0), 0))
+const activeDistinctRow = computed(() => rowsOf(activeDistinct)[0]) // [distinct clients]
+const activeTotal = computed(() => Number(activeDistinctRow.value?.[0] ?? 0))
+
+function reloadActive() {
+	active.reload()
+	activeDistinct.reload()
+}
 const tenureRows = computed(() => rowsOf(tenure)) // [client, first, days]
 const avgTenure = computed(() => {
 	const r = tenureRows.value
@@ -54,8 +61,8 @@ const cycleLevel = computed(() =>
 )
 const activeLevel = computed(() =>
 	ragLevel('activeClientCount', activeTotal.value, {
-		error: Boolean(active.error && !active.data),
-		empty: !activeRows.value.length,
+		error: Boolean(activeDistinct.error && !activeDistinct.data),
+		empty: !activeDistinctRow.value || Number(activeTotal.value) === 0,
 	})
 )
 const costLevel = computed(() =>
@@ -204,11 +211,11 @@ function openRecord(record) {
 				</template>
 			</div>
 			<div class="tile">
-				<template v-if="active.loading && !active.data">
+				<template v-if="activeDistinct.loading && !activeDistinct.data">
 					<div class="label">ACTIVE CLIENTS</div>
 					<AppSkeleton variant="text" :rows="2" />
 				</template>
-				<template v-else-if="active.error && !active.data">
+				<template v-else-if="activeDistinct.error && !activeDistinct.data">
 					<div class="label indicator-row">
 						ACTIVE CLIENTS
 						<MetricIndicator :level="activeLevel" :rule="ruleText('activeClientCount')" />
@@ -216,7 +223,7 @@ function openRecord(record) {
 					<div class="value">—</div>
 					<div class="sub sub--error">
 						{{ recordsErrorMessage }}
-						<button type="button" class="retry-link" @click="active.reload()">
+						<button type="button" class="retry-link" @click="reloadActive()">
 							Retry
 						</button>
 					</div>
