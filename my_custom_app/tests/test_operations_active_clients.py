@@ -8,6 +8,7 @@ from my_custom_app.patches.update_active_client_reports import (
 	NAME,
 	QUERY,
 )
+from my_custom_app.tests.cleanup import delete_created
 
 
 class TestOperationsActiveClients(FrappeTestCase):
@@ -27,9 +28,7 @@ class TestOperationsActiveClients(FrappeTestCase):
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
-		for doctype, name in reversed(self.created):
-			if frappe.db.exists(doctype, name):
-				frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
+		delete_created(self.created)
 
 	def _name(self, label):
 		return f"{label}-{self.suffix}"

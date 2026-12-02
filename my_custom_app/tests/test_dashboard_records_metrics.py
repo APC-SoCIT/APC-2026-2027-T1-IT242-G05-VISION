@@ -9,6 +9,7 @@ from my_custom_app.shared.dashboard import (
 	get_dashboard_record,
 	operations_records_and_metrics,
 )
+from my_custom_app.tests.cleanup import delete_created
 
 
 class TestDashboardRecordsAndMetrics(FrappeTestCase):
@@ -29,9 +30,7 @@ class TestDashboardRecordsAndMetrics(FrappeTestCase):
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
-		for doctype, name in reversed(self.created):
-			if frappe.db.exists(doctype, name):
-				frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
+		delete_created(self.created)
 
 	def _name(self, label):
 		return f"{label}-{self.suffix}"

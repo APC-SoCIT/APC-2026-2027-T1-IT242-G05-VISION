@@ -2,6 +2,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from my_custom_app.business_development.api import create_deal_with_details
+from my_custom_app.tests.cleanup import delete_created
 
 
 def ensure_stage(name="Lead"):
@@ -14,12 +15,21 @@ class TestCreateDealWithDetails(FrappeTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
 		self.stage = ensure_stage()
+		self.created = []
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
+		delete_created(self.created)
 
 	def _create(self, title, client, items):
-		return create_deal_with_details({"deal_title": title, "stage": self.stage}, client, items)
+		deal = create_deal_with_details({"deal_title": title, "stage": self.stage}, client, items)
+		self.created.append(("Deal", deal["name"]))
+		if client.get("new"):
+			self.created.append(("Client", deal["client"]))
+		for item, row in zip(items, deal.get("items", [])):
+			if item.get("new_product"):
+				self.created.append(("Product", row.get("product")))
+		return deal
 
 	def test_creates_new_client_and_products(self):
 		deal = self._create(
@@ -47,8 +57,11 @@ class TestCreateDealWithDetails(FrappeTestCase):
 		self.assertEqual(len(deal["items"]), 2)
 
 	def test_reuses_existing_client_and_product(self):
-		frappe.get_doc({"doctype": "Client", "client_name": "Existing Client"}).insert()
-		frappe.get_doc({"doctype": "Product", "product_name": "Existing Product", "type": "Support"}).insert()
+		client = frappe.get_doc({"doctype": "Client", "client_name": "Existing Client"}).insert()
+		product = frappe.get_doc(
+			{"doctype": "Product", "product_name": "Existing Product", "type": "Support"}
+		).insert()
+		self.created.extend([("Client", client.name), ("Product", product.name)])
 
 		clients_before = frappe.db.count("Client")
 		products_before = frappe.db.count("Product")
@@ -105,9 +118,10 @@ class TestCreateDealWithDetails(FrappeTestCase):
 	def test_user_without_create_permission_is_blocked(self):
 		email = "no-deal-perm@example.com"
 		if not frappe.db.exists("User", email):
-			frappe.get_doc(
+			user = frappe.get_doc(
 				{"doctype": "User", "email": email, "first_name": "No Perm", "send_welcome_email": 0}
 			).insert(ignore_permissions=True)
+			self.created.append(("User", user.name))
 		frappe.set_user(email)
 		try:
 			with self.assertRaises(frappe.PermissionError):
