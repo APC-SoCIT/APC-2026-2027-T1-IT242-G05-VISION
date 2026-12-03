@@ -1,0 +1,326 @@
+@import 'frappe-ui/style.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   VISION style guide
+   Vaultera Labs theme. frappe-ui components use their own preset tokens;
+   the semantic overrides below bring them in line with the palette.
+   ========================================================================== */
+
+:root {
+  /* --- Type scale (5 sizes, body = 14px) -------------------------------- */
+  --fs-xs: 12px; /* badges, micro-labels, table headers */
+  --fs-sm: 14px; /* body text, inputs, buttons (default) */
+  --fs-md: 16px; /* card titles, emphasised body */
+  --fs-lg: 20px; /* page titles (h1) */
+  --fs-xl: 24px; /* KPI values, hero numbers */
+
+  /* --- Spacing scale (4px base) ----------------------------------------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px; /* page padding (desktop) */
+  --page-pad: var(--space-8);
+
+  /* --- Corner radius ----------------------------------------------------- */
+  --radius-sm: 6px; /* buttons, inputs */
+  --radius-md: 8px; /* search fields, table wrappers */
+  --radius-lg: 12px; /* cards, tiles */
+  --radius-full: 999px; /* pills */
+
+  /* --- Elevation --------------------------------------------------------- */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+
+  /* --- Focus ------------------------------------------------------------- */
+  --focus-ring: 2px solid var(--brand-500);
+  --focus-ring-offset: 2px;
+
+  --brand-50: #f5faff;
+  --brand-100: #e6f2ff;
+  --brand-200: #cce5ff;
+  --brand-300: #b3d8ff;
+  --brand-400: #80beff;
+  --brand-500: #007cff;
+  --brand-600: #0066cc;
+  --brand-700: #0052a3;
+  --brand-800: #004080;
+  --brand-900: #003366;
+
+  /* --- Status colours (bg + text pairs) ---------------------------------- */
+  --color-success-bg: var(--color-emerald-100);
+  --color-success-text: var(--color-emerald-800);
+  --color-warning-bg: var(--brand-100);
+  --color-warning-text: var(--brand-700);
+  --color-danger-bg: var(--color-red-100);
+  --color-danger-text: var(--color-red-800);
+  --color-info-bg: var(--brand-100);
+  --color-info-text: var(--brand-700);
+  --color-neutral-bg: var(--brand-100);
+  --color-neutral-text: var(--brand-700);
+
+  /* --- Base palette ------------------------------------------------------ */
+  --color-white: #ffffff;
+  --color-gray-50: #f8fafc;
+  --color-gray-100: #f1f5f9;
+  --color-gray-200: #e2e8f0;
+  --color-gray-300: #cbd5e1;
+  --color-gray-400: #94a3b8;
+  --color-gray-500: #64748b;
+  --color-gray-600: #475569;
+  --color-gray-700: #334155;
+  --color-gray-800: #1e293b;
+  --color-gray-900: #0f172a;
+
+  --card-bg: var(--color-white);
+  --card-border: var(--color-gray-200);
+  --card-radius: var(--radius-lg);
+  --card-shadow: var(--shadow-xs);
+  --modal-scrim: rgba(15, 23, 42, 0.45);
+
+  /* Accent (legacy amber variable names now map to the brand palette) */
+  --color-amber-50: var(--brand-50);
+  --color-amber-100: var(--brand-100);
+  --color-amber-200: var(--brand-200);
+  --color-amber-300: var(--brand-300);
+  --color-amber-400: var(--brand-400);
+  --color-amber-500: var(--brand-400);
+  --color-amber-600: var(--brand-500);
+  --color-amber-700: var(--brand-500);
+  --color-amber-800: var(--brand-600);
+  --color-amber-900: var(--brand-700);
+
+  --color-blue-50: var(--brand-50);
+  --color-blue-100: var(--brand-100);
+  --color-blue-200: var(--brand-200);
+  --color-blue-300: var(--brand-300);
+  --color-blue-400: var(--brand-400);
+  --color-blue-500: var(--brand-500);
+  --color-blue-600: var(--brand-600);
+  --color-blue-700: var(--brand-700);
+  --color-blue-800: var(--brand-800);
+  --color-blue-900: var(--brand-900);
+
+  --color-red-50: #fef2f2;
+  --color-red-100: #fee2e2;
+  --color-red-200: #fecaca;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-800: #991b1b;
+  --color-orange-500: var(--brand-500);
+  --color-green-600: #16a34a;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-800: #065f46;
+  --color-indigo-500: #6366f1;
+  --color-purple-500: #9d7bff;
+  --color-purple-600: #a855f7;
+  --color-pink-500: #f472b6;
+  --color-lime-500: #84cc16;
+
+  /* --- frappe-ui semantic tokens ----------------------------------------- */
+  --surface-white: var(--color-white);
+  --surface-gray-1: var(--color-gray-50);
+  --surface-gray-2: var(--color-gray-100);
+  --surface-gray-3: var(--color-gray-200);
+  --surface-gray-4: var(--color-gray-300);
+  --surface-gray-5: var(--brand-700);
+  --surface-gray-6: var(--brand-600);
+  --surface-gray-7: var(--brand-500);
+  --surface-blue-1: var(--brand-50);
+  --surface-blue-2: var(--brand-100);
+  --surface-blue-3: var(--brand-600);
+  --surface-amber-1: var(--brand-100);
+  --surface-amber-2: var(--brand-200);
+  --surface-amber-3: var(--brand-500);
+  --surface-orange-1: var(--brand-100);
+  --surface-menu-bar: var(--color-white);
+  --surface-cards: var(--card-bg);
+  --surface-selected: var(--brand-100);
+  --outline-white: var(--color-white);
+  --outline-gray-1: var(--color-gray-200);
+  --outline-gray-2: var(--color-gray-300);
+  --outline-gray-3: var(--brand-400);
+  --outline-gray-4: var(--brand-500);
+  --outline-gray-5: var(--brand-700);
+  --outline-blue-1: var(--brand-300);
+  --outline-amber-1: var(--brand-300);
+  --outline-amber-2: var(--brand-400);
+  --outline-orange-1: var(--brand-400);
+  --outline-gray-modals: var(--color-gray-200);
+  --ink-white: var(--color-white);
+  --ink-gray-1: var(--color-gray-200);
+  --ink-gray-2: var(--color-gray-300);
+  --ink-gray-3: var(--color-gray-400);
+  --ink-gray-4: var(--color-gray-500);
+  --ink-gray-5: var(--color-gray-600);
+  --ink-gray-6: var(--color-gray-700);
+  --ink-gray-7: var(--color-gray-700);
+  --ink-gray-8: var(--color-gray-900);
+  --ink-gray-9: var(--color-gray-900);
+  --ink-blue-1: var(--brand-100);
+  --ink-blue-2: var(--brand-600);
+  --ink-blue-3: var(--brand-600);
+  --ink-blue-link: var(--brand-600);
+  --ink-amber-1: var(--brand-700);
+  --ink-amber-2: var(--brand-600);
+  --ink-amber-3: var(--brand-700);
+}
+
+/* --- Base ---------------------------------------------------------------- */
+html {
+  font-family: 'Montserrat', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.font-heading,
+.sidebar-brand,
+.nav-item,
+.tab-item,
+button {
+  font-family: 'Poppins', 'Montserrat', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
+}
+input,
+select,
+textarea {
+  font-family: 'Montserrat', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
+}
+html,
+body,
+button,
+p,
+span,
+div {
+  font-variation-settings: normal;
+}
+body {
+  -webkit-tap-highlight-color: transparent;
+  font-size: var(--fs-sm);
+  color: var(--color-gray-900);
+  background: var(--color-gray-50);
+}
+
+tbody tr {
+  transition: background-color 0.15s ease;
+}
+tbody tr:hover,
+tbody tr:hover td,
+tbody tr:hover th {
+  background: var(--brand-100);
+}
+
+/* Visible focus outline everywhere (brand accent) */
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+/* Keep component-drawn rings (frappe-ui) but never the browser default */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* --- Skeleton shimmer ---------------------------------------------------- */
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--color-gray-100) 25%,
+    var(--color-gray-200) 37%,
+    var(--color-gray-100) 63%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+    background: var(--color-gray-100);
+  }
+}
+
+/* --- Legacy shared buttons (kept for screens not yet migrated) ----------- */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  background: var(--brand-500);
+  color: var(--color-white);
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 9px 16px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  line-height: 1.25rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--brand-600);
+}
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  background: var(--color-white);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-sm);
+  color: var(--color-gray-900);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  padding: 7px 12px;
+  line-height: 1.25rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--brand-300);
+  color: var(--brand-600);
+}
+.btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* --- Narrow viewports ---------------------------------------------------- */
+@media (max-width: 640px) {
+  :root {
+    --page-pad: var(--space-4);
+  }
+}
