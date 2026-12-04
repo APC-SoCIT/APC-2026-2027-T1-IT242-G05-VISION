@@ -1,55 +1,48 @@
-from unittest import TestCase
-
 import frappe
 from frappe.exceptions import ValidationError
 from frappe.tests.utils import FrappeTestCase
+
 from my_custom_app.tests.cleanup import delete_created
 
 
-def ensure_stage(name="Lead"):
-    if not frappe.db.exists("Pipeline Stage", name):
-        frappe.get_doc({"doctype": "Pipeline Stage", "stage_name": name}).insert(ignore_permissions=True)
-    return name
-
-
 class TestPipelineStageLock(FrappeTestCase):
-    def setUp(self):
-        super().setUp()
-        frappe.set_user("Administrator")
-        self.stage = ensure_stage(name="Locked Stage")
-        # Lock the stage
-        stage_doc = frappe.get_doc("Pipeline Stage", self.stage)
-        stage_doc.is_locked = 1
-        stage_doc.save(ignore_permissions=True)
-        self.created.append(("Pipeline Stage", stage_doc.name))
+	def setUp(self):
+		super().setUp()
+		frappe.set_user("Administrator")
+		self.created = []
+		self.suffix = frappe.generate_hash(length=8)
+		stage = frappe.get_doc(
+			{
+				"doctype": "Pipeline Stage",
+				"stage_name": f"Locked Stage {self.suffix}",
+				"is_locked": 1,
+			}
+		)
+		stage.insert(ignore_permissions=True)
+		self.created.append(("Pipeline Stage", stage.name))
+		self.stage_name = stage.name
 
-    def tearDown(self):
-        # Attempt cleanup with force; guard may have prevented deletion but rollback may leave record
-        # Direct DB cleanup if still present
-        if frappe.db.exists("Pipeline Stage", self.stage):
-            frappe.db.sql("DELETE FROM `tabPipeline Stage` WHERE name=%s", (self.stage,))
-        delete_created(self.created)
-        super().tearDown()
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		# Unlock so the guard does not block cleanup, then delete through Frappe.
+		if frappe.db.exists("Pipeline Stage", self.stage_name):
+			frappe.db.set_value("Pipeline Stage", self.stage_name, "is_locked", 0)
+		delete_created(self.created)
+		super().tearDown()
 
-    def test_locked_cannot_be_renamed(self):
-        with self.assertRaises(ValidationError) as ctx:
-            frappe.rename_doc("Pipeline Stage", self.stage.name, "NewName")
-        self.assertIn("cannot be renamed", str(ctx.exception).lower())
+	def test_locked_cannot_be_renamed(self):
+		with self.assertRaises(ValidationError) as ctx:
+			frappe.rename_doc("Pipeline Stage", self.stage_name, f"Renamed Stage {self.suffix}")
+		self.assertIn("cannot be renamed", str(ctx.exception).lower())
 
-    def test_locked_cannot_be_deleted(self):
-        with self.assertRaises(ValidationError) as ctx:
-            frappe.delete_doc("Pipeline Stage", self.stage.name, force=True)
-        self.assertIn("cannot be deleted", str(ctx.exception).lower())
+	def test_locked_cannot_be_deleted(self):
+		with self.assertRaises(ValidationError) as ctx:
+			frappe.delete_doc("Pipeline Stage", self.stage_name, force=True)
+		self.assertIn("cannot be deleted", str(ctx.exception).lower())
 
-    def test_locked_cannot_be_modified(self):
-        # Attempt to change stage name on a locked stage
-        stage = frappe.get_doc("Pipeline Stage", self.stage.name)
-        try:
-            stage.stage_name = "Changed"
-            stage.save(ignore_permissions=True)
-        except ValidationError:
-            pass  # expected
-        self.assertTrue(
-            any("cannot be modified" in str(e).lower() for e in [ValidationError("Locked pipeline stages cannot be modified.")]),
-            "Locked stage modification should have raised ValidationError",
-        )
+	def test_locked_cannot_be_modified(self):
+		stage = frappe.get_doc("Pipeline Stage", self.stage_name)
+		stage.stage_name = f"Changed Stage {self.suffix}"
+		with self.assertRaises(ValidationError) as ctx:
+			stage.save(ignore_permissions=True)
+		self.assertIn("cannot be modified", str(ctx.exception).lower())

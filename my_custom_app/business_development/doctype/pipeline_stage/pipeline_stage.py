@@ -7,16 +7,15 @@ class PipelineStage(Document):
 	def validate(self):
 		if self.is_new():
 			return
-		is_locked = frappe.db.get_value("Pipeline Stage", self.name, "is_locked")
-		if not is_locked:
+		if not frappe.db.get_value("Pipeline Stage", self.name, "is_locked"):
 			return
 		before = self.get_doc_before_save()
 		if not before:
 			return
 		if (
-			before.stage_name != self.stage_name
-			or before.sequence != self.sequence
-			or before.is_locked != self.is_locked
+			before.get("stage_name") != self.get("stage_name")
+			or before.get("sequence") != self.get("sequence")
+			or not self.get("is_locked")
 		):
 			frappe.throw(_("Locked pipeline stages cannot be modified."), frappe.ValidationError)
 
@@ -25,5 +24,5 @@ class PipelineStage(Document):
 			frappe.throw(_("Locked pipeline stages cannot be renamed."), frappe.ValidationError)
 
 	def on_trash(self):
-		if self.is_locked:
+		if frappe.db.get_value("Pipeline Stage", self.name, "is_locked"):
 			frappe.throw(_("Locked pipeline stages cannot be deleted."), frappe.ValidationError)
