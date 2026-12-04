@@ -5,13 +5,14 @@ DELETE_ORDER = {
 	"Expense": 1,
 	"Client Payment": 2,
 	"Invoice": 3,
-	"Project": 4,
-	"Service Contract": 5,
-	"Deal": 6,
-	"Client Engagement Log": 7,
-	"Client": 8,
-	"Product": 9,
-	"User": 10,
+	"Deployment": 4,
+	"Project": 5,
+	"Service Contract": 6,
+	"Deal": 7,
+	"Client Engagement Log": 8,
+	"Client": 9,
+	"Product": 10,
+	"User": 11,
 }
 
 
@@ -33,6 +34,11 @@ def _add_generated_links(targets):
 	if contracts:
 		for name in frappe.get_all("Project", filters={"contract": ["in", contracts]}, pluck="name"):
 			targets.append(("Project", name))
+
+	projects = [name for doctype, name in targets if doctype == "Project"]
+	if projects:
+		for name in frappe.get_all("Deployment", filters={"project": ["in", projects]}, pluck="name"):
+			targets.append(("Deployment", name))
 
 	clients = [name for doctype, name in targets if doctype == "Client"]
 	if clients:

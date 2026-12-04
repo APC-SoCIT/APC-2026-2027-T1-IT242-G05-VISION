@@ -19,6 +19,7 @@ const financeTabs = [
 const operationsTabs = [
   { label: 'Overview', to: '/operations/overview' },
   { label: 'Projects', to: '/operations/projects' },
+  { label: 'Deployments', to: '/operations/deployments' },
   { label: 'Tools', to: '/operations/tools' },
   { label: 'Engagement Logs', to: '/operations/engagements' },
 ]
@@ -101,6 +102,27 @@ const routes = [
             { key: 'stage', label: 'Stage', type: 'status' },
             { key: 'committed_date', label: 'Committed' },
             { key: 'actual_delivery_date', label: 'Delivered' },
+          ],
+        },
+      },
+      {
+        path: 'deployments',
+        name: 'OperationsDeployments',
+        component: () => import('@/pages/operations/OperationsRecords.vue'),
+        props: {
+          title: 'Deployments',
+          doctype: 'Deployment',
+          kind: 'Deployment',
+          orderBy: 'modified desc',
+          columns: [
+            { key: 'name', label: 'Deployment' },
+            { key: 'application_name', label: 'Application' },
+            { key: 'project', label: 'Project' },
+            { key: 'hosting_platform', label: 'Platform' },
+            { key: 'url', label: 'URL' },
+            { key: 'status', label: 'Status', type: 'status' },
+            { key: 'last_deployed', label: 'Last deployed', type: 'datetime' },
+            { key: 'last_checked', label: 'Last checked', type: 'datetime' },
           ],
         },
       },

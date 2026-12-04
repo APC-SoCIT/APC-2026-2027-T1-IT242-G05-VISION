@@ -31,6 +31,16 @@ DETAIL_FIELDS = {
 	],
 	"Client Payment": ["invoice", "client", "amount", "payment_date", "payment_method", "reference"],
 	"Deal": ["deal_title", "client", "territory", "stage", "value", "expected_close_date"],
+	"Deployment": [
+		"application_name",
+		"project",
+		"hosting_platform",
+		"url",
+		"status",
+		"deployment_details",
+		"last_deployed",
+		"last_checked",
+	],
 	"Expense": ["category", "amount", "expense_date", "project"],
 	"Invoice": [
 		"client",
@@ -377,6 +387,7 @@ def company_dashboard():
 			"actual_delivery_date",
 		],
 	)
+	deployments = _rows("Deployment", ["name", "status"])
 	monthly_subs = frappe.get_all("Tool Subscription", filters={"billing_cycle": "Monthly"}, pluck="name")
 	all_subs = frappe.get_all("Tool Subscription", pluck="name")
 	cost_entries = frappe.get_all(
@@ -442,6 +453,7 @@ def company_dashboard():
 
 	deployed_projects = sum(1 for project in projects if project.stage == "Deployed")
 	testing_projects = sum(1 for project in projects if project.stage == "Testing")
+	live_deployments = sum(1 for deployment in deployments if deployment.status == "Live")
 
 	departments = [
 		{
@@ -586,8 +598,16 @@ def company_dashboard():
 		{
 			"key": "technology",
 			"label": "Technology",
-			"route": None,
+			"route": "/operations/deployments",
 			"metrics": [
+				_metric(
+					"live_deployments",
+					"Live Deployments",
+					live_deployments,
+					"count",
+					5,
+					1,
+				),
 				_metric(
 					"deployed_projects",
 					"Deployed Projects",
