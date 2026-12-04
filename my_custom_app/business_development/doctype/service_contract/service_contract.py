@@ -31,12 +31,17 @@ class ServiceContract(Document):
 	def _enforce_status_transition_guard(self):
 		previous = self.get_doc_before_save()
 		if not previous:
+			if self.status == "Sent to Finance":
+				frappe.throw(_("Contracts can only move to Sent to Finance after finalization."))
 			if self.status == "Finalized" and not self.flags.allow_finalize_transition:
 				frappe.throw(_("Use Finalize Contract to finalize a draft contract."))
 			return
 
 		if previous.status == self.status:
 			return
+
+		if self.status == "Sent to Finance" and previous.status != "Finalized":
+			frappe.throw(_("Contracts can only move to Sent to Finance after finalization."))
 
 		if self.status == "Finalized" and not self.flags.allow_finalize_transition:
 			frappe.throw(_("Use Finalize Contract to finalize a draft contract."))

@@ -28,6 +28,21 @@
 					<b>{{ dealValue > 0 ? peso(dealValue) : 'not set on this deal' }}</b>
 				</div>
 
+				<AppTextInput
+					v-model="form.contract_title"
+					label="Contract Title"
+					placeholder="e.g. Clinic Rollout Service Agreement"
+				/>
+
+				<div class="field">
+					<label>Scope</label>
+					<textarea
+						v-model="form.scope"
+						rows="2"
+						placeholder="e.g. Software rollout, training, and 12-month support."
+					></textarea>
+				</div>
+
 				<div class="import-row">
 					<AppButton variant="ghost" size="sm" @click="showImport = true">
 						Import from Service Contract
@@ -232,6 +247,8 @@ const dealOptions = computed(() => {
 const form = reactive({
 	deal: '',
 	client: '',
+	contract_title: '',
+	scope: '',
 	start_date: '',
 	end_date: '',
 	terms_and_conditions: '',
@@ -323,6 +340,8 @@ async function applyImport(values) {
 	const dealName = matchedDeal?.name || values.deal || ''
 	onDealSelect(dealName)
 	form.client = matchedDeal?.client || values.client || values.client_name || ''
+	form.contract_title = String(values.contract_title || '')
+	form.scope = String(values.scope || '')
 	form.start_date = normalizeDate(values.start_date)
 	form.end_date = normalizeDate(values.end_date)
 	form.terms_and_conditions = String(values.terms_and_conditions || '')
@@ -454,6 +473,8 @@ function submit() {
 				doctype: 'Service Contract',
 				deal: form.deal,
 				client: form.client,
+				contract_title: form.contract_title || '',
+				scope: form.scope || '',
 				start_date: form.start_date || null,
 				end_date: form.end_date || null,
 				terms_and_conditions: form.terms_and_conditions || '',
@@ -471,6 +492,8 @@ function submit() {
 				show.value = false
 				form.deal = ''
 				form.client = ''
+				form.contract_title = ''
+				form.scope = ''
 				form.start_date = ''
 				form.end_date = ''
 				form.terms_and_conditions = ''

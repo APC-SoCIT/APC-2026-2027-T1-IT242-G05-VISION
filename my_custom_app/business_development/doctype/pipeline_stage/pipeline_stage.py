@@ -26,3 +26,8 @@ class PipelineStage(Document):
 	def on_trash(self):
 		if frappe.db.get_value("Pipeline Stage", self.name, "is_locked"):
 			frappe.throw(_("Locked pipeline stages cannot be deleted."), frappe.ValidationError)
+		if frappe.db.exists("Deal", {"stage": self.name}):
+			frappe.throw(
+				_("This stage cannot be deleted while it has linked deals."),
+				frappe.ValidationError,
+			)
