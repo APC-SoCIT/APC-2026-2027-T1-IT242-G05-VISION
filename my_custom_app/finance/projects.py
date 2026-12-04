@@ -3,6 +3,17 @@ import frappe
 CONFIRMED = ("Finalized", "Sent to Finance")
 
 
+def _project_name(contract):
+	title = (contract.get("contract_title") or "").strip()
+	if title:
+		return title
+	if contract.deal:
+		deal_title = frappe.db.get_value("Deal", contract.deal, "deal_title")
+		if deal_title:
+			return deal_title
+	return contract.name
+
+
 def ensure_project(contract, dry_run=0):
 	"""Create the Project for a confirmed contract if it has none. Returns its name or None."""
 	if frappe.db.exists("Project", {"contract": contract.name}):
@@ -12,6 +23,8 @@ def ensure_project(contract, dry_run=0):
 	doc = frappe.get_doc(
 		{
 			"doctype": "Project",
+			"project_name": _project_name(contract),
+			"description": contract.get("scope") or "",
 			"contract": contract.name,
 			"client": contract.client,
 			"stage": "Not started",

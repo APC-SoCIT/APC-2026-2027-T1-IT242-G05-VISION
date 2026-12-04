@@ -92,6 +92,7 @@ class TestOperationsActiveClients(FrappeTestCase):
 			frappe.get_doc(
 				{
 					"doctype": "Project",
+					"project_name": project_type or self._name("project"),
 					"contract": contract.name,
 					"client": client.name,
 					"project_type": project_type,

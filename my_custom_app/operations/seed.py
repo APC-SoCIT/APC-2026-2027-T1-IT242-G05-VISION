@@ -46,6 +46,7 @@ def run():
 		p = frappe.get_doc(
 			{
 				"doctype": "Project",
+				"project_name": ptype,
 				"contract": c,
 				"project_type": ptype,
 				"stage": stage,

@@ -3,6 +3,9 @@ from frappe.exceptions import ValidationError
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import flt
 
+from my_custom_app.business_development.doctype.service_contract.service_contract import (
+	finalize_contract,
+)
 from my_custom_app.tests.cleanup import delete_created
 
 
@@ -91,9 +94,7 @@ class TestUseCaseGaps(FrappeTestCase):
 		self.assertIn(expected, str(ctx.exception).lower())
 
 	def test_uc07_client_delete_blocked_with_linked_deals_and_contracts(self):
-		self._assert_delete_blocked(
-			"Client", self.client.name, "linked deals or contracts"
-		)
+		self._assert_delete_blocked("Client", self.client.name, "linked deals or contracts")
 
 	def test_uc08_product_delete_blocked_with_linked_deals(self):
 		self._assert_delete_blocked("Product", self.product.name, "linked deals")
@@ -105,9 +106,7 @@ class TestUseCaseGaps(FrappeTestCase):
 		self._assert_delete_blocked("Deal", self.deal.name, "linked contracts")
 
 	def test_uc10_stage_delete_blocked_with_linked_deals(self):
-		self._assert_delete_blocked(
-			"Pipeline Stage", self.stage.name, "linked deals"
-		)
+		self._assert_delete_blocked("Pipeline Stage", self.stage.name, "linked deals")
 
 	def test_uc11_contract_title_and_scope_are_saved(self):
 		self.assertEqual(self.contract.contract_title, f"Gap Contract {self.suffix}")
@@ -124,6 +123,32 @@ class TestUseCaseGaps(FrappeTestCase):
 		with self.assertRaises(ValidationError) as ctx:
 			self.contract.save(ignore_permissions=True)
 		self.assertIn("use finalize contract", str(ctx.exception).lower())
+
+	def test_uc18_finalized_contract_generates_named_project(self):
+		finalize_contract(self.contract.name)
+		project_name = frappe.db.get_value("Project", {"contract": self.contract.name}, "name")
+		self.assertTrue(project_name)
+		project = frappe.get_doc("Project", project_name)
+		self.created.append(("Project", project.name))
+		self.assertEqual(project.project_name, f"Gap Contract {self.suffix}")
+		self.assertEqual(project.description, "Software rollout and support.")
+		self.assertEqual(project.client, self.client.name)
+		self.assertEqual(project.stage, "Not started")
+
+	def test_uc19_independent_project_can_be_created(self):
+		project = self._insert(
+			frappe.get_doc(
+				{
+					"doctype": "Project",
+					"project_name": f"Independent Project {self.suffix}",
+					"client": self.client.name,
+					"stage": "Not started",
+					"committed_date": "2026-12-01",
+				}
+			)
+		)
+		self.assertFalse(project.contract)
+		self.assertEqual(project.client, self.client.name)
 
 	def _invoice(self, amount=75000):
 		return self._insert(
@@ -176,7 +201,5 @@ class TestUseCaseGaps(FrappeTestCase):
 	def test_uc22_payment_rejects_future_date(self):
 		invoice = self._invoice()
 		with self.assertRaises(ValidationError) as ctx:
-			self._payment(invoice, 100, payment_date="2999-01-01").insert(
-				ignore_permissions=True
-			)
+			self._payment(invoice, 100, payment_date="2999-01-01").insert(ignore_permissions=True)
 		self.assertIn("future", str(ctx.exception).lower())
