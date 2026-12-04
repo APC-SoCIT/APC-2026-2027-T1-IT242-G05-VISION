@@ -130,6 +130,8 @@ class ServiceContract(Document):
 
 	def _completeness_errors(self):
 		errors = []
+		if not (self.contract_title or "").strip():
+			errors.append(_("Contract Title is required."))
 		if not self.client:
 			errors.append(_("Client is required."))
 		if not self.deal:

@@ -83,6 +83,7 @@ class TestContractFlowUC1115(FrappeTestCase):
 		doc = frappe.get_doc(
 			{
 				"doctype": "Service Contract",
+				"contract_title": f"UC11 Contract {self.suffix}",
 				"client": client.name,
 				"deal": deal.name,
 				"start_date": "2026-01-01",

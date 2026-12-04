@@ -96,6 +96,7 @@ class TestDashboardRecordsAndMetrics(FrappeTestCase):
 			frappe.get_doc(
 				{
 					"doctype": "Project",
+					"project_name": self._name(label),
 					"contract": contract.name,
 					"client": client.name,
 					"project_type": self._name(label),

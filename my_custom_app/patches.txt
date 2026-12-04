@@ -25,3 +25,4 @@ my_custom_app.patches.fix_project_profitability_report
 my_custom_app.patches.update_accounts_receivable_aging_as_of
 my_custom_app.patches.add_contract_payment_terms_fields
 my_custom_app.patches.update_active_client_reports
+my_custom_app.patches.backfill_project_names

@@ -3,11 +3,17 @@
 		<template #body-content>
 			<div class="form-grid">
 				<template v-if="kind === 'Project'">
+					<AppTextInput
+						label="Project name *"
+						v-model="form.project_name"
+						placeholder="e.g. Website build"
+					/>
 					<AppSelect
-						label="Contract *"
+						label="Contract (optional)"
 						v-model="form.contract"
 						:options="contractOptions"
 					/>
+					<AppSelect label="Client *" v-model="form.client" :options="clientOptions" />
 					<AppTextInput
 						label="Project type"
 						v-model="form.project_type"
@@ -29,6 +35,14 @@
 							v-model="form.actual_delivery_date"
 						/>
 					</div>
+					<label class="notes-field">
+						<span>Description</span>
+						<textarea
+							v-model="form.description"
+							rows="3"
+							placeholder="What is this project about?"
+						/>
+					</label>
 				</template>
 
 				<template v-else-if="kind === 'Tool'">
@@ -205,8 +219,11 @@ function blank() {
 		return { client: '', contact_date: today, channel: 'Email', notes: '' }
 	}
 	return {
+		project_name: '',
 		contract: '',
+		client: '',
 		project_type: '',
+		description: '',
 		stage: 'Not started',
 		start_date: '',
 		committed_date: '',
@@ -215,9 +232,18 @@ function blank() {
 }
 const form = reactive(blank())
 
+watch(
+	() => form.contract,
+	(contract) => {
+		if (!contract) return
+		const row = (contracts.data || []).find((item) => item.name === contract)
+		if (row?.client) form.client = row.client
+	}
+)
+
 const valid = computed(() => {
 	if (props.kind === 'Project') {
-		return !!form.contract && !!form.stage && !!form.committed_date
+		return !!form.project_name.trim() && !!form.client && !!form.stage && !!form.committed_date
 	}
 	if (props.kind === 'Tool') {
 		return !!form.tool_name.trim() && !!form.billing_cycle && Number(form.current_cost) >= 0
@@ -242,8 +268,11 @@ async function loadForEdit() {
 		loaded.value = doc
 		if (props.kind === 'Project') {
 			Object.assign(form, {
+				project_name: doc.project_name || '',
 				contract: doc.contract || '',
+				client: doc.client || '',
 				project_type: doc.project_type || '',
+				description: doc.description || '',
 				stage: doc.stage || 'Not started',
 				start_date: doc.start_date || '',
 				committed_date: doc.committed_date || '',

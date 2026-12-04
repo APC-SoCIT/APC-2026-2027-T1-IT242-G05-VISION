@@ -43,9 +43,11 @@ DETAIL_FIELDS = {
 	],
 	"Product": ["product_name", "type", "description"],
 	"Project": [
+		"project_name",
 		"contract",
 		"client",
 		"project_type",
+		"description",
 		"stage",
 		"start_date",
 		"committed_date",
@@ -227,6 +229,7 @@ def operations_records_and_metrics(status=None, client=None):
 		"Project",
 		[
 			"name",
+			"project_name",
 			"contract",
 			"client",
 			"project_type",
@@ -242,7 +245,9 @@ def operations_records_and_metrics(status=None, client=None):
 			"projects_per_status": _count(project.stage for project in projects),
 			"projects_linked_to_contract": sum(1 for project in projects if project.contract),
 		},
-		"records": {"projects": [_record("Project", row, "contract", "client", "stage") for row in projects]},
+		"records": {
+			"projects": [_record("Project", row, "project_name", "client", "stage") for row in projects]
+		},
 		"filters": {"status": status or "", "client": client or ""},
 	}
 
