@@ -66,7 +66,7 @@ class TestAIImports(FrappeTestCase):
 		self.assertEqual(result["deal_title"], "Phase 1")
 		self.assertEqual(
 			result["items"],
-			[{"product": "Product-1", "quantity": "2", "price": "500"}],
+			[{"product": "Product-1", "quantity": "2", "price": "500.00"}],
 		)
 
 	@patch("my_custom_app.shared.ai_imports._extract")
@@ -85,9 +85,32 @@ class TestAIImports(FrappeTestCase):
 				"vendor": "Figma",
 				"category": "Tools and Subscriptions",
 				"expense_date": "2026-11-19",
-				"amount": "250",
+				"amount": "250.00",
 			},
 		)
+
+	@patch("my_custom_app.shared.ai_imports._extract")
+	def test_extract_product_price_is_normalized(self, extract):
+		self._login("CBO")
+		extract.return_value = {
+			"product_name": "Clinic License",
+			"type": "Software",
+			"price": "₱1,200.50",
+		}
+		result = extract_record_fields("product", source_text="Clinic License")
+		self.assertEqual(result["price"], "1200.50")
+
+	@patch("my_custom_app.shared.ai_imports._extract")
+	def test_extract_receipt_amount_is_normalized(self, extract):
+		self._login("CFO")
+		extract.return_value = {
+			"vendor": "Figma",
+			"date": "2026-11-19",
+			"amount": "₱1,200.50",
+			"category": "Tools and Subscriptions",
+		}
+		result = extract_expense_fields(file_name="receipt.png", file_content="aGVsbG8=")
+		self.assertEqual(result["amount"], "1200.50")
 
 	def test_missing_record_source(self):
 		self._login("CBO")
@@ -131,7 +154,7 @@ class TestAIImports(FrappeTestCase):
 		self.assertEqual(result["start_date"], "2026-01-01")
 		self.assertEqual(result["end_date"], "2026-12-31")
 		self.assertEqual(result["terms_and_conditions"], "Late payments accrue 2% per month.")
-		self.assertEqual(result["milestones"], [{"milestone_name": "Downpayment", "amount": "1000"}])
+		self.assertEqual(result["milestones"], [{"milestone_name": "Downpayment", "amount": "1000.00"}])
 		self.assertNotIn("unknown", result)
 
 	@patch("my_custom_app.shared.ai_imports._extract")

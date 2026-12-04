@@ -2,6 +2,7 @@ import base64
 import binascii
 import json
 import re
+from decimal import Decimal, InvalidOperation
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -28,7 +29,7 @@ RECORD_FIELDS = {
 		"contact_phone",
 		"territory",
 	],
-	"product": ["product_name", "type", "description"],
+	"product": ["product_name", "type", "description", "price"],
 	"deal": [
 		"deal_title",
 		"expected_close_date",
@@ -39,6 +40,8 @@ RECORD_FIELDS = {
 	"contract": [
 		"deal",
 		"deal_title",
+		"contract_title",
+		"scope",
 		"client",
 		"client_name",
 		"start_date",
@@ -228,6 +231,16 @@ def _parse_json(content):
 	return parsed
 
 
+def _normalize_amount(value):
+	text = re.sub(r"[^\d.\-]", "", str(value or "").strip())
+	if not text:
+		return ""
+	try:
+		return str(Decimal(text).quantize(Decimal("0.01")))
+	except (InvalidOperation, ValueError):
+		return ""
+
+
 def _normalize(values, fields, kind):
 	if not isinstance(values, dict):
 		return {}
@@ -249,6 +262,11 @@ def _normalize(values, fields, kind):
 			continue
 		if field == "category" and kind == "expense" and text not in EXPENSE_CATEGORIES:
 			continue
+		if field in {"amount", "price"}:
+			amount = _normalize_amount(text)
+			if amount:
+				cleaned[field] = amount
+			continue
 		cleaned[field] = text
 
 	if "items" in fields and isinstance(source.get("items"), list):
@@ -259,8 +277,14 @@ def _normalize(values, fields, kind):
 			row = {}
 			for key in ITEM_FIELDS:
 				value = item.get(key)
-				if value is not None and str(value).strip():
-					row[key] = str(value).strip()
+				if value is None or not str(value).strip():
+					continue
+				if key == "price":
+					amount = _normalize_amount(value)
+					if amount:
+						row[key] = amount
+					continue
+				row[key] = str(value).strip()
 			if row:
 				items.append(row)
 		if items:
@@ -274,8 +298,14 @@ def _normalize(values, fields, kind):
 			row = {}
 			for key in MILESTONE_FIELDS:
 				value = milestone.get(key)
-				if value is not None and str(value).strip():
-					row[key] = str(value).strip()
+				if value is None or not str(value).strip():
+					continue
+				if key == "amount":
+					amount = _normalize_amount(value)
+					if amount:
+						row[key] = amount
+					continue
+				row[key] = str(value).strip()
 			if row:
 				milestones.append(row)
 		if milestones:

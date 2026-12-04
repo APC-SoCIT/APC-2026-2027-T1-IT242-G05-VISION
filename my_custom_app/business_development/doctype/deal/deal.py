@@ -1,8 +1,16 @@
 import frappe
+from frappe import _
 from frappe.model.document import Document
 
 
 class Deal(Document):
+	def on_trash(self):
+		if frappe.db.exists("Service Contract", {"deal": self.name}):
+			frappe.throw(
+				_("This deal cannot be deleted while it has linked contracts."),
+				frappe.ValidationError,
+			)
+
 	def validate(self):
 		for item in self.items:
 			item.amount = (item.quantity or 0) * (item.price or 0)

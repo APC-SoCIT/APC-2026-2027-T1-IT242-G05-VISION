@@ -94,9 +94,7 @@
 										v-if="!item.isNew"
 										:options="productOptions"
 										:model-value="item.product"
-										@update:modelValue="
-											(val) => (item.product = val?.value ?? val ?? '')
-										"
+										@update:modelValue="(val) => onProductSelect(item, val)"
 										placeholder="Select product"
 									/>
 									<div v-else class="new-product">
@@ -241,7 +239,7 @@ const clientOptions = computed(() =>
 
 const productsResource = createListResource({
 	doctype: 'Product',
-	fields: ['name', 'product_name'],
+	fields: ['name', 'product_name', 'price'],
 	pageLength: 100,
 	auto: true,
 })
@@ -290,6 +288,15 @@ const totalExpanded = ref(false)
 
 const MAX_PESO_DIGITS = 12
 const AMOUNT_TRUNCATE_LEN = 14
+
+function onProductSelect(item, val) {
+	item.product = val?.value ?? val ?? ''
+	if (!item.product || Number(item.price) > 0) return
+	const product = (productsResource.data || []).find((p) => p.name === item.product)
+	if (product && product.price !== undefined && product.price !== null) {
+		item.price = Number(product.price) || 0
+	}
+}
 
 function addItem() {
 	items.value.push(blankItem())

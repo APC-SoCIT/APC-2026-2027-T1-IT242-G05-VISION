@@ -1,5 +1,6 @@
 import frappe
 from frappe.model.document import Document
+from frappe.utils import flt, getdate, nowdate
 
 
 class ClientPayment(Document):
@@ -7,6 +8,7 @@ class ClientPayment(Document):
 		self._require_cfo()
 		if not (self.invoice and self.amount and self.payment_date and self.payment_method):
 			frappe.throw(frappe._("Please complete all required payment details."))
+		self._validate_date()
 		self._validate_amount()
 
 	def on_update(self):
@@ -25,9 +27,19 @@ class ClientPayment(Document):
 			return
 		frappe.throw(frappe._("Only the CFO can manage client payments."))
 
+	def _validate_date(self):
+		try:
+			payment_date = getdate(self.payment_date)
+		except (TypeError, ValueError):
+			frappe.throw(frappe._("Please enter a valid payment date."))
+		if payment_date > getdate(nowdate()):
+			frappe.throw(frappe._("Payment date cannot be in the future."))
+
 	def _validate_amount(self):
 		if not frappe.db.exists("Invoice", self.invoice):
 			frappe.throw(frappe._("Please complete all required payment details."))
+		if flt(self.amount) <= 0:
+			frappe.throw(frappe._("Payment amount must be greater than zero."))
 		invoice = frappe.get_doc("Invoice", self.invoice)
 		if self._paid_total() > (invoice.amount or 0):
 			frappe.throw(frappe._("The payment cannot exceed the outstanding balance."))

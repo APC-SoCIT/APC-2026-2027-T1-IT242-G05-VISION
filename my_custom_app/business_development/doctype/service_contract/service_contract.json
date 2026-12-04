@@ -23,6 +23,16 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "contract_title",
+   "label": "Contract Title",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "scope",
+   "label": "Scope",
+   "fieldtype": "Text"
+  },
+  {
    "fieldname": "payment_milestones",
    "label": "Payment Milestones",
    "fieldtype": "Table",
