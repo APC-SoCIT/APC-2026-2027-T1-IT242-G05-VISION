@@ -12,5 +12,9 @@ jspm_packages/
 backend/frappe-bench
 
 # Frontend files from Installation
-frontend/yarn.lock
 node_modules/
+.DS_Store
+dist
+dist-ssr
+*.local
+components.d.ts
