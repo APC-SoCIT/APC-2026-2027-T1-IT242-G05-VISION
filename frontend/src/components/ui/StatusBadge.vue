@@ -21,10 +21,13 @@ const TONES = {
 	Email: 'info',
 	Paid: 'success',
 	Deployed: 'success',
+	Live: 'success',
 	Meeting: 'success',
 	Finalized: 'success',
 	Overdue: 'danger',
+	Down: 'danger',
 	'Under Negotiation': 'warning',
+	Maintenance: 'warning',
 	'Sent to Finance': 'info',
 	Inactive: 'danger',
 }

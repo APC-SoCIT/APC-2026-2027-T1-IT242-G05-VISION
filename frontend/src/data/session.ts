@@ -15,6 +15,7 @@ const MODULE_BY_DOCTYPE: Record<string, string> = {
   Invoice: 'finance',
   Expense: 'finance',
   Project: 'operations',
+  Deployment: 'operations',
   'Tool Subscription': 'operations',
   'Client Engagement Log': 'operations',
 }
@@ -111,7 +112,9 @@ export const session = reactive({
   roles: userRoles,
   canManageUsers,
   isLoggedIn: computed(() => sessionUser.value != null && sessionUser.value !== 'Guest'),
-  isAdmin: computed(() => userRoles.value.includes('System Manager') || sessionUser.value === 'Administrator'),
+  isAdmin: computed(
+    () => userRoles.value.includes('System Manager') || sessionUser.value === 'Administrator'
+  ),
   isSystemAdmin: computed(
     () => userRoles.value.includes('System Admin') || sessionUser.value === 'Administrator'
   ),

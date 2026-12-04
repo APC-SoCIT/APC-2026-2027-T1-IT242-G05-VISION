@@ -93,6 +93,35 @@ class TestUseCaseGaps(FrappeTestCase):
 			frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
 		self.assertIn(expected, str(ctx.exception).lower())
 
+	def _project(self, label="linked"):
+		return self._insert(
+			frappe.get_doc(
+				{
+					"doctype": "Project",
+					"project_name": f"{label.title()} Project {self.suffix}",
+					"client": self.client.name,
+					"stage": "Deployed",
+					"committed_date": "2026-12-01",
+				}
+			)
+		)
+
+	def _deployment(self, project):
+		return self._insert(
+			frappe.get_doc(
+				{
+					"doctype": "Deployment",
+					"application_name": f"Gap Deployment {self.suffix}",
+					"project": project.name,
+					"hosting_platform": "Vercel",
+					"url": "https://gap.example.com",
+					"status": "Live",
+					"last_deployed": "2026-02-01 10:00:00",
+					"last_checked": "2026-02-01 11:00:00",
+				}
+			)
+		)
+
 	def test_uc07_client_delete_blocked_with_linked_deals_and_contracts(self):
 		self._assert_delete_blocked("Client", self.client.name, "linked deals or contracts")
 
@@ -149,6 +178,25 @@ class TestUseCaseGaps(FrappeTestCase):
 		)
 		self.assertFalse(project.contract)
 		self.assertEqual(project.client, self.client.name)
+
+	def test_uc19_project_delete_blocked_with_linked_deployments(self):
+		project = self._project()
+		self._deployment(project)
+
+		self._assert_delete_blocked(
+			"Project",
+			project.name,
+			"this project cannot be deleted while it has linked deployed applications.",
+		)
+		self.assertTrue(frappe.db.exists("Project", project.name))
+
+	def test_uc19_project_delete_allowed_after_deployments_are_unlinked(self):
+		project = self._project()
+		deployment = self._deployment(project)
+
+		frappe.delete_doc("Deployment", deployment.name, force=True, ignore_permissions=True)
+		frappe.delete_doc("Project", project.name, force=True, ignore_permissions=True)
+		self.assertFalse(frappe.db.exists("Project", project.name))
 
 	def _invoice(self, amount=75000):
 		return self._insert(

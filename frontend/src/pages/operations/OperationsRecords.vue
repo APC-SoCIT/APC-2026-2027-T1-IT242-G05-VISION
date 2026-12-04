@@ -177,7 +177,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppSearchInput from '@/components/ui/AppSearchInput.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import OperationsFormDialog from '@/pages/operations/OperationsFormDialog.vue'
-import { displayValue, formatCurrency } from '@/utils/format'
+import { displayValue, formatCurrency, formatDateTime } from '@/utils/format'
 import PlusIcon from '~icons/lucide/plus'
 import AlertCircleIcon from '~icons/lucide/alert-circle'
 
@@ -191,6 +191,7 @@ const props = defineProps({
 
 const KIND_LABELS = {
 	Project: 'Project',
+	Deployment: 'Deployment',
 	Tool: 'Tool',
 	Engagement: 'Engagement Log',
 }
@@ -245,6 +246,7 @@ const listError = computed(() =>
 function display(row, column) {
 	const value = row[column.key]
 	if (column.type === 'money') return formatCurrency(value)
+	if (column.type === 'datetime') return formatDateTime(value)
 	return displayValue(value)
 }
 
