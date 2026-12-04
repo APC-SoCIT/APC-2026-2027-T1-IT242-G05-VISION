@@ -4,6 +4,7 @@ from frappe.tests.utils import FrappeTestCase
 from my_custom_app.administration.admin_roles import ensure_roles
 from my_custom_app.shared.dashboard import (
 	business_development_records_and_metrics,
+	company_dashboard,
 	finance_records_and_metrics,
 	get_accounts_receivable,
 	get_dashboard_record,
@@ -175,6 +176,20 @@ class TestDashboardRecordsAndMetrics(FrappeTestCase):
 
 		self.assertEqual(result["metrics"]["deals_per_stage"], {"Lead": 1})
 		self.assertEqual(len(result["records"]["deals"]), 1)
+
+	def test_company_dashboard_has_five_metrics_per_core_department(self):
+		result = company_dashboard()
+		departments = {department["key"]: department for department in result["departments"]}
+
+		for key in ("business_development", "finance", "operations"):
+			self.assertGreaterEqual(len(departments[key]["metrics"]), 5)
+			for metric in departments[key]["metrics"]:
+				self.assertIn(metric["level"], ("green", "amber", "red"))
+				self.assertTrue(metric["rule"])
+				self.assertIn("value", metric)
+
+		self.assertTrue(departments["technology"]["metrics"])
+		self.assertTrue(result["last_updated"])
 
 	def test_operations_records_and_metrics(self):
 		client = self._client("ops-client")

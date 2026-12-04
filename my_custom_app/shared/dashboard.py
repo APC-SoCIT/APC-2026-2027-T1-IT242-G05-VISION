@@ -1,6 +1,6 @@
 import frappe
 from frappe import _
-from frappe.utils import getdate, today
+from frappe.utils import getdate, now_datetime, today
 
 MODULE_DOCTYPES = {
 	"business_dev": "Deal",
@@ -9,6 +9,8 @@ MODULE_DOCTYPES = {
 }
 
 CLOSED_DEAL_STAGES = {"Closed", "Closed Lost", "Closed Won", "Lost", "Won"}
+
+EXECUTIVE_ROLES = {"System Manager", "System Admin", "CBO", "COO", "CFO", "CTO"}
 
 AR_AGING_BUCKETS = ("Current", "1-30", "31-60", "61-90", "90+")
 
@@ -74,6 +76,12 @@ def _require_module_read(module):
 
 def _require_doctype_read(doctype):
 	if not frappe.has_permission(doctype, "read"):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+
+def _require_executive_read():
+	roles = set(frappe.get_roles(frappe.session.user))
+	if frappe.session.user != "Administrator" and not roles & EXECUTIVE_ROLES:
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 
@@ -151,6 +159,34 @@ def _count(values):
 
 def _number(value):
 	return float(value or 0)
+
+
+def _threshold(value, unit):
+	if unit == "currency":
+		return f"PHP {value:,.0f}"
+	if unit == "percent":
+		return f"{value:g}%"
+	if unit == "days":
+		return f"{value:g} days"
+	return f"{value:g}"
+
+
+def _metric(key, label, value, unit, green, amber, lower_is_better=False):
+	value = _number(value)
+	if lower_is_better:
+		level = "green" if value <= green else "amber" if value <= amber else "red"
+		rule = f"Green at most {_threshold(green, unit)}, " f"amber at most {_threshold(amber, unit)}"
+	else:
+		level = "green" if value >= green else "amber" if value >= amber else "red"
+		rule = f"Green at least {_threshold(green, unit)}, " f"amber at least {_threshold(amber, unit)}"
+	return {
+		"key": key,
+		"label": label,
+		"value": value,
+		"unit": unit,
+		"level": level,
+		"rule": rule,
+	}
 
 
 @frappe.whitelist()
@@ -314,6 +350,275 @@ def finance_records_and_metrics(from_date=None, to_date=None, client=None):
 			"to_date": str(to_date)[:10] if to_date else "",
 			"client": client or "",
 		},
+	}
+
+
+@frappe.whitelist()
+def company_dashboard():
+	_require_executive_read()
+
+	deals = _rows("Deal", ["name", "client", "stage", "value"])
+	contracts = _rows("Service Contract", ["name", "client", "status", "value", "start_date"])
+	invoices = _rows(
+		"Invoice",
+		["name", "client", "amount", "paid_amount", "outstanding_amount", "status"],
+	)
+	payments = _rows("Client Payment", ["name", "invoice", "client", "amount", "payment_date"])
+	expenses = _rows("Expense", ["name", "category", "amount", "expense_date"])
+	projects = _rows(
+		"Project",
+		[
+			"name",
+			"client",
+			"project_type",
+			"stage",
+			"start_date",
+			"committed_date",
+			"actual_delivery_date",
+		],
+	)
+	monthly_subs = frappe.get_all("Tool Subscription", filters={"billing_cycle": "Monthly"}, pluck="name")
+	all_subs = frappe.get_all("Tool Subscription", pluck="name")
+	cost_entries = frappe.get_all(
+		"Tool Cost Entry",
+		filters={"parent": ["in", monthly_subs or ["__none__"]]},
+		fields=["month", "amount"],
+		limit_page_length=0,
+	)
+
+	total_deals = len(deals)
+	won_deals = sum(1 for deal in deals if deal.stage == "Won")
+	open_deals = [deal for deal in deals if (deal.stage or "") not in CLOSED_DEAL_STAGES]
+	open_deal_value = sum(_number(deal.value) for deal in open_deals)
+	average_open_deal = open_deal_value / len(open_deals) if open_deals else 0
+	finalized_contracts = sum(
+		1 for contract in contracts if contract.status in ("Finalized", "Sent to Finance")
+	)
+	conversion_rate = (100 * won_deals / total_deals) if total_deals else 0
+
+	payment_total = sum(_number(payment.amount) for payment in payments)
+	invoice_paid_total = sum(_number(invoice.paid_amount) for invoice in invoices)
+	revenue = payment_total if payments else invoice_paid_total
+	expenses_total = sum(_number(expense.amount) for expense in expenses)
+	net_burn = expenses_total - revenue
+	outstanding = sum(_number(invoice.outstanding_amount) for invoice in invoices)
+	revenue_clients = {
+		invoice.client for invoice in invoices if invoice.client and _number(invoice.paid_amount) > 0
+	}
+	revenue_per_client = revenue / len(revenue_clients) if revenue_clients else 0
+
+	delivered = [project for project in projects if project.actual_delivery_date]
+	on_time = sum(
+		1
+		for project in delivered
+		if project.committed_date and getdate(project.actual_delivery_date) <= getdate(project.committed_date)
+	)
+	on_time_rate = (100 * on_time / len(delivered)) if delivered else 0
+	cycle_projects = [project for project in delivered if project.start_date and project.actual_delivery_date]
+	average_cycle = (
+		sum(
+			(getdate(project.actual_delivery_date) - getdate(project.start_date)).days
+			for project in cycle_projects
+		)
+		/ len(cycle_projects)
+		if cycle_projects
+		else 0
+	)
+	active_clients = len(
+		{project.client for project in projects if project.stage != "Deployed" and project.client}
+	)
+
+	contract_starts = {}
+	for contract in contracts:
+		if contract.client and contract.start_date and getdate(contract.start_date) <= getdate(today()):
+			current = contract_starts.get(contract.client)
+			if current is None or getdate(contract.start_date) < getdate(current):
+				contract_starts[contract.client] = contract.start_date
+	tenure_days = [(getdate(today()) - getdate(start_date)).days for start_date in contract_starts.values()]
+	average_tenure = sum(tenure_days) / len(tenure_days) if tenure_days else 0
+
+	latest_month = max((entry.month for entry in cost_entries), default=None)
+	latest_tool_cost = sum(_number(entry.amount) for entry in cost_entries if entry.month == latest_month)
+
+	deployed_projects = sum(1 for project in projects if project.stage == "Deployed")
+	testing_projects = sum(1 for project in projects if project.stage == "Testing")
+
+	departments = [
+		{
+			"key": "business_development",
+			"label": "Business Development",
+			"route": "/business-dev/overview",
+			"metrics": [
+				_metric(
+					"pipeline_conversion_rate",
+					"Pipeline Conversion Rate",
+					conversion_rate,
+					"percent",
+					25,
+					10,
+				),
+				_metric(
+					"open_deal_value",
+					"Open Deal Value",
+					open_deal_value,
+					"currency",
+					500000,
+					100000,
+				),
+				_metric(
+					"average_open_deal_value",
+					"Average Open Deal Value",
+					average_open_deal,
+					"currency",
+					100000,
+					50000,
+				),
+				_metric(
+					"finalized_contracts",
+					"Finalized Contracts",
+					finalized_contracts,
+					"count",
+					5,
+					1,
+				),
+				_metric(
+					"active_pipeline_deals",
+					"Active Pipeline Deals",
+					len(open_deals),
+					"count",
+					5,
+					1,
+				),
+			],
+		},
+		{
+			"key": "finance",
+			"label": "Finance",
+			"route": "/finance/overview",
+			"metrics": [
+				_metric("total_revenue", "Total Revenue", revenue, "currency", 250000, 100000),
+				_metric(
+					"net_burn_rate",
+					"Net Burn Rate",
+					net_burn,
+					"currency",
+					0,
+					50000,
+					lower_is_better=True,
+				),
+				_metric(
+					"outstanding_receivables",
+					"Outstanding Receivables",
+					outstanding,
+					"currency",
+					0,
+					100000,
+					lower_is_better=True,
+				),
+				_metric(
+					"revenue_per_client",
+					"Revenue per Client",
+					revenue_per_client,
+					"currency",
+					100000,
+					50000,
+				),
+				_metric(
+					"total_expenses",
+					"Total Expenses",
+					expenses_total,
+					"currency",
+					50000,
+					100000,
+					lower_is_better=True,
+				),
+			],
+		},
+		{
+			"key": "operations",
+			"label": "Operations",
+			"route": "/operations/overview",
+			"metrics": [
+				_metric(
+					"on_time_delivery_rate",
+					"On-time Delivery Rate",
+					on_time_rate,
+					"percent",
+					90,
+					70,
+				),
+				_metric(
+					"average_project_cycle_time",
+					"Average Project Cycle Time",
+					average_cycle,
+					"days",
+					30,
+					60,
+					lower_is_better=True,
+				),
+				_metric(
+					"active_client_count",
+					"Active Client Count",
+					active_clients,
+					"count",
+					5,
+					1,
+				),
+				_metric(
+					"average_client_tenure",
+					"Average Client Tenure",
+					average_tenure,
+					"days",
+					365,
+					180,
+				),
+				_metric(
+					"tool_api_cost_trend",
+					"Latest Monthly Tool Cost",
+					latest_tool_cost,
+					"currency",
+					50000,
+					100000,
+					lower_is_better=True,
+				),
+			],
+		},
+		{
+			"key": "technology",
+			"label": "Technology",
+			"route": None,
+			"metrics": [
+				_metric(
+					"deployed_projects",
+					"Deployed Projects",
+					deployed_projects,
+					"count",
+					5,
+					1,
+				),
+				_metric(
+					"projects_in_testing",
+					"Projects in Testing",
+					testing_projects,
+					"count",
+					1,
+					0,
+				),
+				_metric(
+					"tracked_tools",
+					"Tracked Tools",
+					len(all_subs),
+					"count",
+					3,
+					1,
+				),
+			],
+		},
+	]
+
+	return {
+		"last_updated": now_datetime().isoformat(),
+		"departments": departments,
 	}
 
 
