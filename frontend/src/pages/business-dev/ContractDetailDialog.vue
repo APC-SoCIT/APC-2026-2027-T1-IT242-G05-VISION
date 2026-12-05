@@ -635,7 +635,7 @@ async function finalizeContract() {
 		showToast('Contract Finalized')
 		emit('updated')
 	} catch (e) {
-		showToast(e?.messages?.[0] || e?.message || 'Finalization Failed - Please Retry.', 'error')
+		showToast(e?.messages?.[0] || e?.message || 'Finalization Failed — Please Retry.', 'error')
 	} finally {
 		finalizing.value = false
 	}

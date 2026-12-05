@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { createListResource } from 'frappe-ui'
+import { createListResource, call } from 'frappe-ui'
 import ClientFormDialog from '@/pages/business-dev/ClientFormDialog.vue'
 import { useToast } from '@/composables/useToast'
 import { session } from '@/data/session'
@@ -10,6 +10,7 @@ import AppSkeleton from '@/components/ui/AppSkeleton.vue'
 import AppSearchInput from '@/components/ui/AppSearchInput.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import PlusIcon from '~icons/lucide/plus'
 import SearchIcon from '~icons/lucide/search'
 
@@ -45,12 +46,12 @@ const clientsResource = createListResource({
 
 function onClientCreated(doc) {
 	clientsResource.reload()
-	showToast(`Client "${doc.client_name}" added`)
+	showToast('Client Saved')
 }
 
 function onClientUpdated(doc) {
 	clientsResource.reload()
-	showToast(`Client "${doc.client_name}" updated`)
+	showToast('Client Updated')
 }
 
 function openCreate() {
@@ -61,6 +62,40 @@ function openCreate() {
 function openEdit(client) {
 	editName.value = client.name
 	showClientDialog.value = true
+}
+
+const showConfirm = ref(false)
+const pendingDelete = ref(null)
+const deleting = ref(false)
+const deleteError = ref('')
+
+function askDelete(client) {
+	pendingDelete.value = client
+	deleteError.value = ''
+	showConfirm.value = true
+}
+
+async function doDelete() {
+	if (!pendingDelete.value) return
+	deleting.value = true
+	try {
+		await call('frappe.client.delete', {
+			doctype: 'Client',
+			name: pendingDelete.value.name,
+		})
+		showConfirm.value = false
+		deleteError.value = ''
+		clientsResource.reload()
+		showToast('Client Deleted')
+	} catch (e) {
+		deleteError.value = String(
+			e?.messages?.[0] || e?.message || 'Could not delete client.'
+		).replace(/<[^>]+>/g, '')
+		showConfirm.value = false
+	} finally {
+		deleting.value = false
+		pendingDelete.value = null
+	}
 }
 
 const filteredClients = computed(() => {
@@ -108,6 +143,8 @@ function clearSearch() {
 			label="Search clients"
 			placeholder="Search by name, contact, or territory..."
 		/>
+
+		<div v-if="deleteError" class="delete-error" role="alert">{{ deleteError }}</div>
 
 		<div class="table-wrap">
 			<AppSkeleton
@@ -175,6 +212,9 @@ function clearSearch() {
 							<td>{{ formatDateTime(c.creation) }}</td>
 							<td v-if="canWrite" class="actions">
 								<button class="btn-secondary" @click="openEdit(c)">Edit</button>
+								<button class="btn-secondary btn-danger" @click="askDelete(c)">
+									Delete
+								</button>
 							</td>
 						</tr>
 					</tbody>
@@ -187,6 +227,20 @@ function clearSearch() {
 			:edit-name="editName"
 			@created="onClientCreated"
 			@updated="onClientUpdated"
+		/>
+		<AppConfirmDialog
+			v-model="showConfirm"
+			title="Delete Client"
+			:message="
+				pendingDelete
+					? 'Delete client ' + (pendingDelete.client_name || pendingDelete.name) + '? This cannot be undone.'
+					: ''
+			"
+			confirm-label="Delete"
+			destructive
+			:loading="deleting"
+			@confirm="doDelete"
+			@cancel="pendingDelete = null"
 		/>
 	</div>
 </template>
@@ -206,6 +260,21 @@ function clearSearch() {
 .page-search {
 	max-width: 360px;
 	margin-bottom: var(--space-4);
+}
+.delete-error {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	background: var(--color-red-50);
+	border: 1px solid var(--color-red-200);
+	color: var(--color-red-700);
+	border-radius: var(--radius-md);
+	padding: var(--space-2) var(--space-3);
+	font-size: var(--fs-sm);
+	margin-bottom: var(--space-4);
+}
+.btn-danger {
+	color: var(--color-red-600);
 }
 .search-icon {
 	position: absolute;
@@ -267,6 +336,9 @@ function clearSearch() {
 .actions {
 	white-space: nowrap;
 	text-align: right;
+}
+.actions button + button {
+	margin-left: var(--space-2);
 }
 .sr-only {
 	position: absolute;

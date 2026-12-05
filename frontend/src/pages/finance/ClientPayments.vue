@@ -8,10 +8,12 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import AppSearchInput from '@/components/ui/AppSearchInput.vue'
+import { useToast } from '@/composables/useToast'
 import { displayValue, formatCurrency } from '@/utils/format'
 import PlusIcon from '~icons/lucide/plus'
 import AlertCircleIcon from '~icons/lucide/alert-circle'
 
+const { showToast } = useToast()
 const list = createResource({
 	url: 'frappe.client.get_list',
 	params: {
@@ -149,6 +151,7 @@ async function save() {
 		msg.value = 'The payment cannot exceed the outstanding balance.'
 		return
 	}
+	const editing = !!editName.value
 	saving.value = true
 	try {
 		const doc = {
@@ -168,6 +171,7 @@ async function save() {
 		showForm.value = false
 		list.reload()
 		invoices.reload()
+		showToast(editing ? 'Payment Updated' : 'Payment Saved')
 	} catch (e) {
 		msg.value = errText(e)
 	} finally {

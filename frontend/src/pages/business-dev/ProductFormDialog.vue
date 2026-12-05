@@ -16,6 +16,7 @@
 					label="Product Name"
 					required
 					placeholder="e.g. Clinic Software License"
+					:error="fieldError('product_name')"
 				/>
 				<AppSelect
 					v-model="form.type"
@@ -23,6 +24,7 @@
 					required
 					:options="typeOptions"
 					placeholder="Select type"
+					:error="fieldError('type')"
 				/>
 				<AppTextInput v-model="form.description" label="Description" type="text" />
 				<AppTextInput
@@ -32,6 +34,10 @@
 					min="0"
 					step="0.01"
 				/>
+				<div v-if="showRequired" class="error-msg" role="alert">
+					<AlertCircleIcon class="btn-icon" aria-hidden="true" />
+					Please complete all required product details.
+				</div>
 				<div v-if="errorText" class="error-msg">
 					<AlertCircleIcon class="btn-icon" aria-hidden="true" />
 					{{ errorText }}
@@ -42,7 +48,7 @@
 			<AppButton
 				variant="solid"
 				theme="gray"
-				:disabled="!form.product_name || !form.type || isLoading"
+				:disabled="isLoading"
 				:loading="isLoading"
 				@click="submit"
 			>
@@ -70,6 +76,7 @@ const emit = defineEmits(['update:modelValue', 'created', 'updated'])
 const show = ref(props.modelValue)
 const showImport = ref(false)
 const importError = ref('')
+const attempted = ref(false)
 watch(
 	() => props.modelValue,
 	(v) => (show.value = v)
@@ -91,6 +98,16 @@ const typeOptions = [
 	{ label: 'Consulting', value: 'Consulting' },
 	{ label: 'Support', value: 'Support' },
 ]
+
+const canSave = computed(() => !!form.product_name && !!form.type)
+const showRequired = computed(() => attempted.value && !canSave.value)
+
+function fieldError(field) {
+	if (!attempted.value) return ''
+	if (field === 'product_name' && !form.product_name) return 'Product name is required.'
+	if (field === 'type' && !form.type) return 'Select a product type.'
+	return ''
+}
 
 const loading = ref(false)
 const loaded = ref(null)
@@ -119,6 +136,7 @@ function resetForm() {
 	Object.keys(form).forEach((k) => (form[k] = ''))
 	form.price = 0
 	importError.value = ''
+	attempted.value = false
 }
 
 async function prepare() {
@@ -167,7 +185,8 @@ function onImportUnavailable() {
 }
 
 function submit() {
-	if (!form.product_name || !form.type || isLoading.value) return
+	attempted.value = true
+	if (!canSave.value || isLoading.value) return
 	const payload = { ...form, price: Number(form.price) || 0 }
 	const doc = isEdit.value ? { ...loaded.value, ...payload } : { doctype: 'Product', ...payload }
 	activeResource.value.submit(

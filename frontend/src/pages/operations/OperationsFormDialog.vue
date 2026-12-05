@@ -7,24 +7,36 @@
 						label="Project name *"
 						v-model="form.project_name"
 						placeholder="e.g. Website build"
+						:error="fieldError('project_name')"
 					/>
 					<AppSelect
 						label="Contract (optional)"
 						v-model="form.contract"
 						:options="contractOptions"
 					/>
-					<AppSelect label="Client *" v-model="form.client" :options="clientOptions" />
+					<AppSelect
+						label="Client *"
+						v-model="form.client"
+						:options="clientOptions"
+						:error="fieldError('client')"
+					/>
 					<AppTextInput
 						label="Project type"
 						v-model="form.project_type"
 						placeholder="e.g. Website build"
 					/>
 					<div class="two">
-						<AppSelect label="Stage *" v-model="form.stage" :options="stageOptions" />
+						<AppSelect
+							label="Stage *"
+							v-model="form.stage"
+							:options="stageOptions"
+							:error="fieldError('stage')"
+						/>
 						<AppTextInput
 							label="Committed delivery *"
 							type="date"
 							v-model="form.committed_date"
+							:error="fieldError('committed_date')"
 						/>
 					</div>
 					<div class="two">
@@ -50,12 +62,14 @@
 						label="Tool name *"
 						v-model="form.tool_name"
 						placeholder="e.g. Figma"
+						:error="fieldError('tool_name')"
 					/>
 					<div class="two">
 						<AppSelect
 							label="Billing cycle *"
 							v-model="form.billing_cycle"
 							:options="billingOptions"
+							:error="fieldError('billing_cycle')"
 						/>
 						<AppTextInput
 							label="Current cost *"
@@ -63,6 +77,7 @@
 							min="0"
 							step="0.01"
 							v-model.number="form.current_cost"
+							:error="fieldError('current_cost')"
 						/>
 					</div>
 					<AppTextInput label="Renewal date" type="date" v-model="form.renewal_date" />
@@ -73,6 +88,7 @@
 						label="Application name *"
 						v-model="form.application_name"
 						placeholder="e.g. Internal portal"
+						:error="fieldError('application_name')"
 					/>
 					<AppSelect
 						label="Project (optional)"
@@ -84,11 +100,13 @@
 							label="Hosting platform *"
 							v-model="form.hosting_platform"
 							placeholder="e.g. Vercel"
+							:error="fieldError('hosting_platform')"
 						/>
 						<AppTextInput
 							label="URL *"
 							v-model="form.url"
 							placeholder="https://app.example.com"
+							:error="fieldError('url')"
 						/>
 					</div>
 					<div class="two">
@@ -96,6 +114,7 @@
 							label="Status *"
 							v-model="form.status"
 							:options="deploymentStatusOptions"
+							:error="fieldError('status')"
 						/>
 						<AppTextInput
 							label="Last deployed"
@@ -133,17 +152,24 @@
 				</template>
 
 				<template v-else>
-					<AppSelect label="Client *" v-model="form.client" :options="clientOptions" />
+					<AppSelect
+						label="Client *"
+						v-model="form.client"
+						:options="clientOptions"
+						:error="fieldError('client')"
+					/>
 					<div class="two">
 						<AppTextInput
 							label="Contact date *"
 							type="date"
 							v-model="form.contact_date"
+							:error="fieldError('contact_date')"
 						/>
 						<AppSelect
 							label="Channel *"
 							v-model="form.channel"
 							:options="channelOptions"
+							:error="fieldError('channel')"
 						/>
 					</div>
 					<label class="notes-field">
@@ -156,6 +182,10 @@
 					<AlertCircleIcon aria-hidden="true" />
 					<span>{{ errorText }}</span>
 				</div>
+				<div v-else-if="showRequired" class="error-msg" role="alert">
+					<AlertCircleIcon aria-hidden="true" />
+					<span>{{ requiredMessage }}</span>
+				</div>
 			</div>
 		</template>
 		<template #actions>
@@ -163,11 +193,11 @@
 				variant="solid"
 				theme="gray"
 				class="w-full"
-				:disabled="!valid"
+				:disabled="activeRes.loading"
 				:loading="activeRes.loading"
 				@click="submit"
 			>
-				{{ editName ? 'Update' : 'Save' }} {{ label }}
+				{{ editName ? 'Save Changes' : 'Save' }}
 			</AppButton>
 		</template>
 	</Dialog>
@@ -213,6 +243,7 @@ watch(show, async (value) => {
 	emit('update:modelValue', value)
 	if (!value) return
 	Object.assign(form, blank())
+	attempted.value = false
 	loaded.value = null
 	credentialsConfigured.value = { api_key: false, api_token: false }
 	if (props.editName) await loadForEdit()
@@ -337,6 +368,7 @@ function blank() {
 	}
 }
 const form = reactive(blank())
+const attempted = ref(false)
 
 watch(
 	() => form.contract,
@@ -364,6 +396,30 @@ const valid = computed(() => {
 	}
 	return !!form.client && !!form.contact_date && !!form.channel
 })
+
+const REQUIRED_BY_KIND = {
+	Project: ['project_name', 'client', 'stage', 'committed_date'],
+	Deployment: ['application_name', 'hosting_platform', 'url', 'status'],
+	Tool: ['tool_name', 'billing_cycle', 'current_cost'],
+	Engagement: ['client', 'contact_date', 'channel'],
+}
+const REQUIRED_LABELS = {
+	Project: 'project',
+	Deployment: 'deployment',
+	Tool: 'tool',
+	Engagement: 'engagement log',
+}
+const showRequired = computed(() => attempted.value && !valid.value)
+const requiredMessage = computed(
+	() => `Please complete all required ${REQUIRED_LABELS[props.kind] || 'record'} details.`
+)
+
+function fieldError(fieldname) {
+	if (!attempted.value) return ''
+	if (!(REQUIRED_BY_KIND[props.kind] || []).includes(fieldname)) return ''
+	const value = form[fieldname]
+	return value === '' || value === null || value === undefined ? 'Required' : ''
+}
 
 const createDoc = createResource({ url: 'frappe.client.insert', method: 'POST' })
 const saveDoc = createResource({ url: 'frappe.client.save', method: 'POST' })
@@ -460,6 +516,10 @@ async function loadForEdit() {
 }
 
 function submit() {
+	if (!valid.value) {
+		attempted.value = true
+		return
+	}
 	const editing = !!props.editName
 	if (editing && !loaded.value) return
 	const doc = editing ? { ...loaded.value } : { doctype: doctype.value }

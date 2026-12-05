@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { createListResource } from 'frappe-ui'
+import { createListResource, call } from 'frappe-ui'
 import ProductFormDialog from '@/pages/business-dev/ProductFormDialog.vue'
 import { useToast } from '@/composables/useToast'
 import { session } from '@/data/session'
@@ -10,6 +10,7 @@ import AppSkeleton from '@/components/ui/AppSkeleton.vue'
 import AppSearchInput from '@/components/ui/AppSearchInput.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import PlusIcon from '~icons/lucide/plus'
 import SearchIcon from '~icons/lucide/search'
 
@@ -29,12 +30,12 @@ const productsResource = createListResource({
 
 function onProductCreated(doc) {
 	productsResource.reload()
-	showToast(`Product "${doc.product_name}" added`)
+	showToast('Product Saved')
 }
 
 function onProductUpdated(doc) {
 	productsResource.reload()
-	showToast(`Product "${doc.product_name}" updated`)
+	showToast('Product Updated')
 }
 
 function openCreate() {
@@ -45,6 +46,40 @@ function openCreate() {
 function openEdit(product) {
 	editName.value = product.name
 	showProductDialog.value = true
+}
+
+const showConfirm = ref(false)
+const pendingDelete = ref(null)
+const deleting = ref(false)
+const deleteError = ref('')
+
+function askDelete(product) {
+	pendingDelete.value = product
+	deleteError.value = ''
+	showConfirm.value = true
+}
+
+async function doDelete() {
+	if (!pendingDelete.value) return
+	deleting.value = true
+	try {
+		await call('frappe.client.delete', {
+			doctype: 'Product',
+			name: pendingDelete.value.name,
+		})
+		showConfirm.value = false
+		deleteError.value = ''
+		productsResource.reload()
+		showToast('Product Deleted')
+	} catch (e) {
+		deleteError.value = String(
+			e?.messages?.[0] || e?.message || 'Could not delete product.'
+		).replace(/<[^>]+>/g, '')
+		showConfirm.value = false
+	} finally {
+		deleting.value = false
+		pendingDelete.value = null
+	}
 }
 
 const filteredProducts = computed(() => {
@@ -80,6 +115,8 @@ function clearSearch() {
 			label="Search products"
 			placeholder="Search by name or type..."
 		/>
+
+		<div v-if="deleteError" class="delete-error" role="alert">{{ deleteError }}</div>
 
 		<div class="table-wrap">
 			<AppSkeleton
@@ -143,6 +180,9 @@ function clearSearch() {
 							<td>{{ formatDateTime(p.creation) }}</td>
 							<td v-if="canWrite" class="actions">
 								<button class="btn-secondary" @click="openEdit(p)">Edit</button>
+								<button class="btn-secondary btn-danger" @click="askDelete(p)">
+									Delete
+								</button>
 							</td>
 						</tr>
 					</tbody>
@@ -155,6 +195,20 @@ function clearSearch() {
 			:edit-name="editName"
 			@created="onProductCreated"
 			@updated="onProductUpdated"
+		/>
+		<AppConfirmDialog
+			v-model="showConfirm"
+			title="Delete Product"
+			:message="
+				pendingDelete
+					? 'Delete product ' + (pendingDelete.product_name || pendingDelete.name) + '? This cannot be undone.'
+					: ''
+			"
+			confirm-label="Delete"
+			destructive
+			:loading="deleting"
+			@confirm="doDelete"
+			@cancel="pendingDelete = null"
 		/>
 	</div>
 </template>
@@ -174,6 +228,21 @@ function clearSearch() {
 .page-search {
 	max-width: 360px;
 	margin-bottom: var(--space-4);
+}
+.delete-error {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	background: var(--color-red-50);
+	border: 1px solid var(--color-red-200);
+	color: var(--color-red-700);
+	border-radius: var(--radius-md);
+	padding: var(--space-2) var(--space-3);
+	font-size: var(--fs-sm);
+	margin-bottom: var(--space-4);
+}
+.btn-danger {
+	color: var(--color-red-600);
 }
 .search-icon {
 	position: absolute;
@@ -235,6 +304,9 @@ function clearSearch() {
 .actions {
 	white-space: nowrap;
 	text-align: right;
+}
+.actions button + button {
+	margin-left: var(--space-2);
 }
 .sr-only {
 	position: absolute;

@@ -214,8 +214,12 @@ def finalize_contract(name):
 		doc.save()
 		ensure_project(doc)
 	except Exception:
+		frappe.log_error(
+			title="Contract finalization failed",
+			message=frappe.get_traceback(),
+		)
 		frappe.db.rollback(save_point=savepoint)
-		frappe.throw(_("Finalization Failed - Please Retry."))
+		frappe.throw(_("Finalization Failed — Please Retry."))
 
 	return {"ok": True, "name": doc.name, "status": doc.status, "finalized_on": doc.finalized_on}
 
