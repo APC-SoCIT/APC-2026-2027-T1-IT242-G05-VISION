@@ -11,6 +11,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppSearchInput from '@/components/ui/AppSearchInput.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
+import { useToast } from '@/composables/useToast'
 import { displayValue, formatCurrency } from '@/utils/format'
 import PlusIcon from '~icons/lucide/plus'
 import AlertCircleIcon from '~icons/lucide/alert-circle'
@@ -24,9 +25,11 @@ const props = defineProps({
 	createKind: { type: String, default: null }, // 'Invoice' | 'Expense' shows a "+ New" button
 })
 
+const { showToast } = useToast()
 const search = ref('')
 const showForm = ref(false)
 const editName = ref(null)
+const wasEdit = ref(false)
 const msg = ref('')
 
 const list = createResource({
@@ -122,11 +125,17 @@ function show(row, col) {
 }
 function openNew() {
 	editName.value = null
+	wasEdit.value = false
 	showForm.value = true
 }
 function openEdit(r) {
 	editName.value = r.name
+	wasEdit.value = true
 	showForm.value = true
+}
+function onSaved() {
+	list.reload()
+	showToast((props.createKind || 'Record') + (wasEdit.value ? ' Updated' : ' Saved'))
 }
 
 const showConfirm = ref(false)
@@ -309,7 +318,7 @@ async function doDelete() {
 			v-model="showForm"
 			:kind="createKind"
 			:edit-name="editName"
-			@created="list.reload()"
+			@created="onSaved"
 		/>
 		<AppConfirmDialog
 			v-model="showConfirm"

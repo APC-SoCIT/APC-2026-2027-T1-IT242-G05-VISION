@@ -16,12 +16,14 @@
 					label="First Name"
 					:required="!isEdit"
 					placeholder="e.g. Juan"
+					:error="fieldError('first_name')"
 				/>
 				<AppTextInput
 					v-model="form.last_name"
 					label="Last Name"
 					:required="!isEdit"
 					placeholder="e.g. Dela Cruz"
+					:error="fieldError('last_name')"
 				/>
 				<AppTextInput
 					v-model="form.street_barangay"
@@ -52,6 +54,10 @@
 					label="Territory"
 					placeholder="e.g. Metro Manila"
 				/>
+				<div v-if="showRequired" class="error-msg" role="alert">
+					<AlertCircleIcon class="btn-icon" aria-hidden="true" />
+					Please complete all required client details.
+				</div>
 				<div v-if="errorText" class="error-msg">
 					<AlertCircleIcon class="btn-icon" aria-hidden="true" />
 					{{ errorText }}
@@ -62,7 +68,7 @@
 			<AppButton
 				variant="solid"
 				theme="gray"
-				:disabled="!canSave || isLoading"
+				:disabled="isLoading"
 				:loading="isLoading"
 				@click="submit"
 			>
@@ -89,6 +95,7 @@ const emit = defineEmits(['update:modelValue', 'created', 'updated'])
 const show = ref(props.modelValue)
 const showImport = ref(false)
 const importError = ref('')
+const attempted = ref(false)
 watch(
 	() => props.modelValue,
 	(v) => (show.value = v)
@@ -115,6 +122,14 @@ const form = reactive({
 const canSave = computed(
 	() => isEdit.value || (!!form.first_name.trim() && !!form.last_name.trim())
 )
+const showRequired = computed(() => attempted.value && !canSave.value)
+
+function fieldError(field) {
+	if (isEdit.value || !attempted.value) return ''
+	if (field === 'first_name' && !form.first_name.trim()) return 'First name is required.'
+	if (field === 'last_name' && !form.last_name.trim()) return 'Last name is required.'
+	return ''
+}
 
 const loading = ref(false)
 const loaded = ref(null)
@@ -143,6 +158,7 @@ function resetForm() {
 	Object.keys(form).forEach((k) => (form[k] = ''))
 	form.country = 'Philippines'
 	importError.value = ''
+	attempted.value = false
 }
 
 async function prepare() {
@@ -202,6 +218,7 @@ function onImportUnavailable() {
 }
 
 function submit() {
+	attempted.value = true
 	if (!canSave.value || isLoading.value) return
 	const payload = { ...form }
 	const fullName = `${form.first_name.trim()} ${form.last_name.trim()}`.trim()

@@ -20,6 +20,7 @@
 					label="Deal Title *"
 					v-model="form.deal_title"
 					placeholder="e.g. Clinic Rollout - Phase 1"
+					:error="fieldError('deal_title')"
 				/>
 
 				<div class="field">
@@ -69,6 +70,9 @@
 						/>
 						<AppTextInput v-model="clientForm.territory" placeholder="Territory" />
 					</div>
+					<p v-if="attempted && !clientOk" class="field-error">
+						Select an existing client or enter the new client's first and last name.
+					</p>
 				</div>
 
 				<AppTextInput
@@ -158,6 +162,9 @@
 						<template #prefix><PlusIcon aria-hidden="true" /></template>
 						Add line
 					</AppButton>
+					<p v-if="attempted && !validItems.length" class="field-error">
+						Add at least one line item with a product and quantity.
+					</p>
 				</div>
 
 				<div class="total-row">
@@ -171,6 +178,10 @@
 					</button>
 				</div>
 
+				<div v-if="showRequired" class="error-msg" role="alert">
+					<AlertCircleIcon class="btn-icon" aria-hidden="true" />
+					Please complete all required deal details.
+				</div>
 				<div v-if="importError || createDeal.error" class="error-msg">
 					<AlertCircleIcon class="btn-icon" aria-hidden="true" />
 					{{ importError || createDeal.error.messages?.[0] || 'Something went wrong' }}
@@ -182,7 +193,7 @@
 				variant="solid"
 				theme="gray"
 				class="w-full"
-				:disabled="!canSubmit"
+				:disabled="createDeal.loading"
 				:loading="createDeal.loading"
 				@click="submit"
 			>
@@ -212,6 +223,7 @@ const emit = defineEmits(['update:modelValue', 'created'])
 const show = ref(props.modelValue)
 const showImport = ref(false)
 const importError = ref('')
+const attempted = ref(false)
 watch(
 	() => props.modelValue,
 	(v) => (show.value = v)
@@ -338,6 +350,13 @@ const clientOk = computed(() =>
 		: !!form.client
 )
 const canSubmit = computed(() => form.deal_title && clientOk.value && validItems.value.length > 0)
+const showRequired = computed(() => attempted.value && !canSubmit.value)
+
+function fieldError(field) {
+	if (!attempted.value) return ''
+	if (field === 'deal_title' && !form.deal_title) return 'Deal title is required.'
+	return ''
+}
 
 const createDeal = createResource({
 	url: 'my_custom_app.business_development.api.create_deal_with_details',
@@ -346,6 +365,7 @@ const createDeal = createResource({
 
 function resetForm() {
 	importError.value = ''
+	attempted.value = false
 	form.deal_title = ''
 	form.client = ''
 	form.expected_close_date = ''
@@ -408,6 +428,8 @@ function onImportUnavailable() {
 }
 
 function submit() {
+	attempted.value = true
+	if (!canSubmit.value) return
 	createDeal.submit(
 		{
 			deal: {
@@ -571,6 +593,11 @@ function peso(n) {
 	gap: var(--space-1);
 	color: var(--color-red-600);
 	font-size: var(--fs-sm);
+}
+.field-error {
+	margin: 0;
+	font-size: var(--fs-xs);
+	color: var(--color-red-600);
 }
 .w-full {
 	width: 100%;

@@ -238,6 +238,7 @@ import { useToast } from '@/composables/useToast'
 import ChevronDownIcon from '~icons/lucide/chevron-down'
 import PlusIcon from '~icons/lucide/plus'
 import XIcon from '~icons/lucide/x'
+import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 
 const props = defineProps({
 	modelValue: { type: Boolean, default: false },
@@ -269,6 +270,9 @@ const postingComment = ref(false)
 const showDraftContract = ref(false)
 const existingContractName = ref('')
 const { showToast } = useToast()
+const showDeleteConfirm = ref(false)
+const pendingDelete = ref(null)
+const deleting = ref(false)
 
 const dialogTitle = computed(() => doc.value?.deal_title || 'Deal')
 const canDraftContract = computed(
@@ -295,6 +299,11 @@ function formatRelative(dt) {
 }
 function formatCurrency(n) {
 	return '₱' + (Number(n) || 0).toLocaleString('en-PH', { maximumFractionDigits: 2 })
+}
+
+function askDelete() {
+	pendingDelete.value = props.dealName
+	showDeleteConfirm.value = true
 }
 function clampPrice(item) {
 	const s = String(item.price)

@@ -216,7 +216,7 @@ class TestContractFlowUC1115(FrappeTestCase):
 		):
 			with self.assertRaises(ValidationError) as err:
 				finalize_contract(contract.name)
-		self.assertIn("Finalization Failed - Please Retry", str(err.exception))
+		self.assertIn("Finalization Failed — Please Retry", str(err.exception))
 		doc = frappe.get_doc("Service Contract", contract.name)
 		self.assertEqual(doc.status, "Draft")
 		self.assertFalse(doc.finalized_on)

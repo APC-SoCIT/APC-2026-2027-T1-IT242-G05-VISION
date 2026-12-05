@@ -261,11 +261,11 @@ onMounted(() => window.addEventListener('click', closeManageMenu))
 onUnmounted(() => window.removeEventListener('click', closeManageMenu))
 
 function onClientCreated(doc) {
-	showToast(`Client "${doc.client_name}" added`)
+	showToast('Client Saved')
 }
 
 function onProductCreated(doc) {
-	showToast(`Product "${doc.product_name}" added`)
+	showToast('Product Saved')
 }
 
 const showDealDialog = ref(false)
@@ -287,7 +287,7 @@ function openAddDeal(stageId) {
 function onDealCreated(doc) {
 	dealsResource.reload()
 	stageLogsResource.reload()
-	showToast(`Deal "${doc.deal_title}" added`)
+	showToast('Deal Saved')
 }
 
 function onDealUpdated() {

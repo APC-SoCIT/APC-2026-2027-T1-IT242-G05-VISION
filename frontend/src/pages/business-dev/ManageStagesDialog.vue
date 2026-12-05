@@ -120,9 +120,11 @@ import PlusIcon from '~icons/lucide/plus'
 import AppTextInput from '@/components/ui/AppTextInput.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
+import { useToast } from '@/composables/useToast'
 
 const props = defineProps({ modelValue: Boolean })
 const emit = defineEmits(['update:modelValue', 'updated'])
+const { showToast } = useToast()
 
 const show = ref(props.modelValue)
 watch(
@@ -182,8 +184,9 @@ async function confirmRename(stage) {
 		editingName.value = null
 		await stagesResource.reload()
 		emit('updated')
+		showToast('Stage Saved')
 	} catch (e) {
-		errorMsg.value = e?.messages?.[0] || 'Rename failed — name may already be in use.'
+		errorMsg.value = e?.messages?.[0] || 'This stage name is already in use.'
 	} finally {
 		renaming.value = false
 	}
@@ -201,7 +204,7 @@ async function startDelete(stage) {
 		filters: { stage: stage.name },
 	})
 	if (inUse > 0) {
-		errorMsg.value = `Can't delete "${stage.stage_name}" — ${inUse} deal(s) are still in this stage.`
+		errorMsg.value = 'This stage cannot be deleted while it has linked deals.'
 		return
 	}
 	pendingDelete.value = stage
@@ -272,8 +275,9 @@ async function addStage() {
 		newStageColor.value = colorPresets[0]
 		await stagesResource.reload()
 		emit('updated')
+		showToast('Stage Saved')
 	} catch (e) {
-		errorMsg.value = e?.messages?.[0] || 'Add failed — name may already exist.'
+		errorMsg.value = e?.messages?.[0] || 'This stage name is already in use.'
 	} finally {
 		adding.value = false
 	}
