@@ -133,7 +133,7 @@ watch(show, async (value) => {
 	if (props.editName) await loadForEdit()
 })
 
-const stageOptions = ['Not started', 'Kickoff', 'Development', 'Testing', 'Deployed'].map((value) => ({
+const stageOptions = ['Kickoff', 'Development', 'Testing', 'Deployed'].map((value) => ({
 	label: value,
 	value,
 }))
@@ -205,7 +205,7 @@ function blank() {
 	return {
 		contract: '',
 		project_type: '',
-		stage: 'Not started',
+		stage: 'Kickoff',
 		start_date: '',
 		committed_date: '',
 		actual_delivery_date: '',
@@ -242,7 +242,7 @@ async function loadForEdit() {
 			Object.assign(form, {
 				contract: doc.contract || '',
 				project_type: doc.project_type || '',
-				stage: doc.stage || 'Not started',
+				stage: doc.stage || 'Kickoff',
 				start_date: doc.start_date || '',
 				committed_date: doc.committed_date || '',
 				actual_delivery_date: doc.actual_delivery_date || '',

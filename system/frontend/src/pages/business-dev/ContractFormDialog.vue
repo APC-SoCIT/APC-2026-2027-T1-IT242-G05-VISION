@@ -63,32 +63,14 @@
 						<div v-for="(m, i) in milestones" :key="i" class="milestone-row">
 							<AppTextInput
 								v-model="m.milestone_name"
-								placeholder="e.g. Down Payment"
+								placeholder="e.g. Downpayment"
 								class="ms-name"
 							/>
 							<AppTextInput
-								v-model="m.payment_condition"
-								placeholder="Payment condition *"
-								class="ms-condition"
-							/>
-							<AppTextInput
-								:model-value="m.payment_percent"
+								v-model.number="m.amount"
 								type="number"
-								step="0.000001"
-								min="0"
-								max="100"
-								placeholder="Percent"
-								class="ms-percent"
-								@update:model-value="onPercentInput(m, $event)"
-							/>
-							<AppTextInput
-								:model-value="m.amount"
-								type="number"
-								step="0.01"
-								min="0"
 								placeholder="Amount"
 								class="ms-amount"
-								@update:model-value="onAmountInput(m, $event)"
 							/>
 							<AppButton
 								variant="ghost"
@@ -103,22 +85,14 @@
 						variant="outline"
 						size="sm"
 						class="add-row"
-						@click="addMilestone()"
+						@click="milestones.push({ milestone_name: '', amount: 0 })"
 					>
 						<template #prefix><PlusIcon aria-hidden="true" /></template>
 						Add milestone
 					</AppButton>
-					<div class="total-row">
-						<span>Total: {{ peso(totalValue) }}</span>
-						<span class="percent-total" :class="{ bad: !percentMatches }">
-							{{ percentTotalDisplay }}%
-						</span>
-					</div>
-					<div v-if="!percentMatches" class="balance bad">
-						Payment split must total 100%.
-					</div>
+					<div class="total-row">Total: {{ peso(totalValue) }}</div>
 					<div
-						v-else-if="dealValue > 0"
+						v-if="dealValue > 0"
 						class="balance"
 						:class="{ ok: matches, bad: !matches }"
 					>
@@ -244,56 +218,8 @@ function onDealSelect(val) {
 	form.client = matched ? matched.client : ''
 }
 
-function round2(n) {
-	return Math.round((Number(n) || 0) * 100) / 100
-}
-function round6(n) {
-	return Math.round((Number(n) || 0) * 1000000) / 1000000
-}
-function toNumber(value) {
-	const n = Number(String(value ?? '').replace(/[₱,\s]/g, ''))
-	return Number.isFinite(n) ? n : 0
-}
-
-function defaultMilestone() {
-	return {
-		milestone_name: 'Down Payment',
-		payment_condition: 'Upon contract signing',
-		payment_percent: 0,
-		amount: 0,
-	}
-}
-
-const milestones = ref([defaultMilestone()])
+const milestones = ref([{ milestone_name: 'Downpayment', amount: 0 }])
 const totalValue = computed(() => milestones.value.reduce((s, m) => s + (Number(m.amount) || 0), 0))
-const percentTotal = computed(() =>
-	round6(milestones.value.reduce((s, m) => s + (Number(m.payment_percent) || 0), 0))
-)
-const percentTotalDisplay = computed(() =>
-	percentTotal.value.toLocaleString('en-PH', { maximumFractionDigits: 2, minimumFractionDigits: 0 })
-)
-const percentMatches = computed(() => Math.abs(percentTotal.value - 100) < 0.01)
-
-function onPercentInput(m, value) {
-	const percent = Math.max(0, toNumber(value))
-	m.payment_percent = round6(percent)
-	if (dealValue.value > 0) m.amount = round2((dealValue.value * percent) / 100)
-}
-
-function onAmountInput(m, value) {
-	const amount = Math.max(0, toNumber(value))
-	m.amount = round2(amount)
-	if (dealValue.value > 0) m.payment_percent = round6((amount / dealValue.value) * 100)
-}
-
-function addMilestone() {
-	milestones.value.push({
-		milestone_name: '',
-		payment_condition: '',
-		payment_percent: 0,
-		amount: 0,
-	})
-}
 
 function normalizeDate(value) {
 	const text = String(value || '').trim()
@@ -313,21 +239,10 @@ function applyImport(values) {
 	form.end_date = normalizeDate(values.end_date)
 	form.terms_and_conditions = String(values.terms_and_conditions || '')
 	if (Array.isArray(values.milestones) && values.milestones.length) {
-		milestones.value = values.milestones.map((m) => {
-			const row = {
-				milestone_name: String(m.milestone_name || '').trim(),
-				payment_condition: String(m.payment_condition || m.condition || '').trim(),
-				payment_percent: round6(toNumber(m.payment_percent)),
-				amount: round2(toNumber(m.amount)),
-			}
-			if (!row.payment_percent && dealValue.value > 0 && row.amount) {
-				row.payment_percent = round6((row.amount / dealValue.value) * 100)
-			}
-			if (!row.amount && dealValue.value > 0 && row.payment_percent) {
-				row.amount = round2((dealValue.value * row.payment_percent) / 100)
-			}
-			return row
-		})
+		milestones.value = values.milestones.map((m) => ({
+			milestone_name: String(m.milestone_name || '').trim(),
+			amount: Number(String(m.amount || '').replace(/[₱,\s]/g, '')) || 0,
+		}))
 	}
 	imported.value = true
 }
@@ -361,52 +276,41 @@ const TEMPLATES = [
 	{
 		label: '30 / 40 / 30',
 		parts: [
-			['Down Payment', 'Upon contract signing', 30],
-			['Progress payment', 'Upon milestone completion', 40],
-			['Final payment', 'Upon project turnover', 30],
+			['Downpayment', 30],
+			['Progress payment', 40],
+			['Final payment', 30],
 		],
 	},
 	{
 		label: '40 / 30 / 30',
 		parts: [
-			['Down Payment', 'Upon contract signing', 40],
-			['Progress payment', 'Upon milestone completion', 30],
-			['Final payment', 'Upon project turnover', 30],
+			['Downpayment', 40],
+			['Progress payment', 30],
+			['Final payment', 30],
 		],
 	},
 	{
 		label: '50 / 50',
 		parts: [
-			['Down Payment', 'Upon contract signing', 50],
-			['Final payment', 'Upon project turnover', 50],
+			['Downpayment', 50],
+			['Final payment', 50],
 		],
 	},
-	{
-		label: '100% upfront',
-		parts: [['Down Payment', 'Upon contract signing', 100]],
-	},
+	{ label: '100% upfront', parts: [['Full payment', 100]] },
 ]
 const templateChoice = ref('')
 function applyTemplate(i) {
 	templateChoice.value = ''
 	const t = TEMPLATES[Number(i)]
 	if (!t || dealValue.value <= 0) return
-	let usedAmount = 0
-	let usedPercent = 0
-	milestones.value = t.parts.map(([name, condition, pct], idx) => {
+	let used = 0
+	milestones.value = t.parts.map(([name, pct], idx) => {
 		const last = idx === t.parts.length - 1
-		const payment_percent = last ? round6(100 - usedPercent) : round6(pct)
 		const amount = last
-			? round2(dealValue.value - usedAmount)
-			: round2((dealValue.value * pct) / 100)
-		usedAmount = round2(usedAmount + amount)
-		usedPercent = round6(usedPercent + payment_percent)
-		return {
-			milestone_name: name,
-			payment_condition: condition,
-			payment_percent,
-			amount,
-		}
+			? Math.round((dealValue.value - used) * 100) / 100
+			: Math.round(dealValue.value * pct) / 100
+		used += amount
+		return { milestone_name: name, amount }
 	})
 }
 
@@ -414,14 +318,8 @@ const canSubmit = computed(
 	() =>
 		form.deal &&
 		milestones.value.length > 0 &&
-		milestones.value.every(
-			(m) =>
-				m.milestone_name.trim() &&
-				m.payment_condition.trim() &&
-				Number(m.amount) > 0 &&
-				Number(m.payment_percent) > 0
-		) &&
-		percentMatches.value
+		milestones.value.every((m) => m.milestone_name.trim() && m.amount > 0) &&
+		matches.value
 )
 
 const createContract = createResource({
@@ -439,12 +337,7 @@ function submit() {
 				start_date: form.start_date || null,
 				end_date: form.end_date || null,
 				terms_and_conditions: form.terms_and_conditions || '',
-				payment_milestones: milestones.value.map((m) => ({
-					milestone_name: String(m.milestone_name || '').trim(),
-					payment_condition: String(m.payment_condition || '').trim(),
-					payment_percent: round6(toNumber(m.payment_percent)),
-					amount: round2(toNumber(m.amount)),
-				})),
+				payment_milestones: milestones.value,
 			},
 		},
 		{
@@ -456,7 +349,7 @@ function submit() {
 				form.start_date = ''
 				form.end_date = ''
 				form.terms_and_conditions = ''
-				milestones.value = [defaultMilestone()]
+				milestones.value = [{ milestone_name: 'Downpayment', amount: 0 }]
 			},
 		}
 	)
@@ -526,7 +419,7 @@ function peso(n) {
 }
 .milestone-row {
 	display: grid;
-	grid-template-columns: minmax(120px, 1fr) minmax(150px, 1.2fr) 100px 120px 28px;
+	grid-template-columns: 1fr 120px 28px;
 	gap: var(--space-2);
 	align-items: center;
 }
@@ -535,17 +428,10 @@ function peso(n) {
 }
 .total-row {
 	margin-top: var(--space-2);
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-3);
 	font-weight: 600;
 	font-size: var(--fs-sm);
 	color: var(--color-gray-900);
 	font-variant-numeric: tabular-nums;
-}
-.percent-total.bad {
-	color: var(--color-red-700);
 }
 
 .error-msg {
