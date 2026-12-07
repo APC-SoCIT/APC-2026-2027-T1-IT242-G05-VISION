@@ -522,20 +522,17 @@ function fieldError(field) {
 			if (form.issue_date && form.due_date < form.issue_date)
 				return 'Due date must be on or after the issue date.'
 		}
-		if (
-			field === 'items' &&
-			!form.items.some((i) => i.item_name && Number(i.quantity) > 0)
-		)
+		if (field === 'items' && !form.items.some((i) => i.item_name && Number(i.quantity) > 0))
 			return 'Add at least one product or service.'
-		if (field === 'amount' && total.value <= 0) return 'Add a quantity and rate greater than zero.'
+		if (field === 'amount' && total.value <= 0)
+			return 'Add a quantity and rate greater than zero.'
 	} else {
 		if (field === 'category' && !form.category) return 'Select a category.'
 		if (field === 'expense_date' && !form.expense_date) return 'Select a date.'
 		if (field === 'project' && !form.project) return 'Select a project.'
 		if (field === 'vendors' && !form.items.some((i) => i.vendor))
 			return 'Add at least one vendor.'
-		if (field === 'amount' && expenseTotal.value <= 0)
-			return 'Add an amount greater than zero.'
+		if (field === 'amount' && expenseTotal.value <= 0) return 'Add an amount greater than zero.'
 	}
 	return ''
 }

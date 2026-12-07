@@ -98,8 +98,8 @@ function logout() {
 	display: flex;
 	flex-direction: column;
 	width: 240px;
-flex-shrink: 0;
-  background: var(--brand-900);
+	flex-shrink: 0;
+	background: var(--brand-900);
 	border-right: 1px solid var(--color-gray-200);
 	padding: var(--space-6) var(--space-4);
 	position: sticky;
@@ -128,8 +128,8 @@ flex-shrink: 0;
 	border: none;
 	background: transparent;
 	border-radius: var(--radius-sm);
-color: var(--color-gray-300);
-  cursor: pointer;
+	color: var(--color-gray-300);
+	cursor: pointer;
 }
 .sidebar-close:hover {
 	display: inline-flex;
@@ -231,7 +231,7 @@ color: var(--color-gray-300);
 		width: 40px;
 		height: 40px;
 		border: 1px solid var(--color-gray-200);
-background: var(--brand-900);
+		background: var(--brand-900);
 		border-radius: var(--radius-sm);
 		color: var(--color-gray-700);
 		cursor: pointer;
