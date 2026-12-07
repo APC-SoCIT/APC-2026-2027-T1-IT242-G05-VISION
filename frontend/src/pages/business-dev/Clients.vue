@@ -5,6 +5,7 @@ import ClientFormDialog from '@/pages/business-dev/ClientFormDialog.vue'
 import { useToast } from '@/composables/useToast'
 import { session } from '@/data/session'
 import { displayValue, formatDateTime } from '@/utils/format'
+import { useListControls } from '@/utils/useListControls'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import AppSkeleton from '@/components/ui/AppSkeleton.vue'
 import AppSearchInput from '@/components/ui/AppSearchInput.vue'
@@ -12,6 +13,7 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import DashboardRecordDetailDialog from '@/components/ui/DashboardRecordDetailDialog.vue'
+import ListControlsBar from '@/components/ui/ListControlsBar.vue'
 import PlusIcon from '~icons/lucide/plus'
 import SearchIcon from '~icons/lucide/search'
 
@@ -19,7 +21,6 @@ const { showToast } = useToast()
 const canWrite = computed(() => session.canWrite('Client'))
 const showClientDialog = ref(false)
 const editName = ref(null)
-const search = ref('')
 
 const clientsResource = createListResource({
 	doctype: 'Client',
@@ -43,6 +44,34 @@ const clientsResource = createListResource({
 	orderBy: 'client_name asc',
 	pageLength: 200,
 	auto: true,
+})
+
+const clients = computed(() => clientsResource.data || [])
+const territoryOptions = computed(() => {
+	const values = [...new Set(clients.value.map((c) => c.territory).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+	return [{ label: 'All territories', value: '' }, ...values.map((v) => ({ label: v, value: v }))]
+})
+const sortOptions = [
+	{ label: 'Name (A-Z)', value: 'client_name|asc' },
+	{ label: 'Name (Z-A)', value: 'client_name|desc' },
+	{ label: 'Created (newest)', value: 'creation|desc' },
+	{ label: 'Created (oldest)', value: 'creation|asc' },
+	{ label: 'Territory (A-Z)', value: 'territory|asc' },
+]
+const list = useListControls(clients, {
+	searchFields: (c) => [c.client_name, c.first_name, c.last_name, c.street_barangay, c.city_municipality, c.province, c.contact_person, c.contact_email, c.contact_phone, c.territory],
+	filterDefs: [{ key: 'territory', getValue: (c) => c.territory }],
+	initialSortKey: 'client_name',
+	initialSortDir: 'asc',
+	initialPageSize: 10,
+})
+const sortValue = computed({
+	get: () => list.sortKey.value + '|' + list.sortDir.value,
+	set: (value) => {
+		const [key, dir] = String(value).split('|')
+		list.sortKey.value = key
+		list.sortDir.value = dir || 'asc'
+	},
 })
 
 function onClientCreated(doc) {
@@ -107,31 +136,10 @@ async function doDelete() {
 	}
 }
 
-const filteredClients = computed(() => {
-	const list = clientsResource.data || []
-	if (!search.value.trim()) return list
-	const q = search.value.toLowerCase()
-	return list.filter(
-		(c) =>
-			(c.client_name || '').toLowerCase().includes(q) ||
-			(c.first_name || '').toLowerCase().includes(q) ||
-			(c.last_name || '').toLowerCase().includes(q) ||
-			(c.street_barangay || '').toLowerCase().includes(q) ||
-			(c.city_municipality || '').toLowerCase().includes(q) ||
-			(c.province || '').toLowerCase().includes(q) ||
-			(c.contact_person || '').toLowerCase().includes(q) ||
-			(c.territory || '').toLowerCase().includes(q)
-	)
-})
-
 function clientAddress(c) {
 	const parts = [c.street_barangay, c.city_municipality, c.province, c.postal_code, c.country]
 	const address = parts.filter(Boolean).join(', ')
 	return address || c.address || ''
-}
-
-function clearSearch() {
-	search.value = ''
 }
 </script>
 
@@ -146,12 +154,37 @@ function clearSearch() {
 			</template>
 		</PageHeader>
 
-		<AppSearchInput
-			v-model="search"
-			class="page-search"
-			label="Search clients"
-			placeholder="Search by name, contact, or territory..."
-		/>
+		<div class="page-toolbar">
+			<AppSearchInput
+				v-model="list.search.value"
+				class="page-search"
+				label="Search clients"
+				placeholder="Search by name, contact, or territory..."
+			/>
+		</div>
+		<ListControlsBar
+			:sort-value="sortValue"
+			:sort-options="sortOptions"
+			:page-size="list.pageSize.value"
+			:page-size-options="list.pageSizeOptions"
+			:page="list.page.value"
+			:total-pages="list.totalPages.value"
+			:total="list.total.value"
+			:has-active-filters="list.hasActiveFilters.value"
+			@update:sort-value="sortValue = $event"
+			@update:page-size="list.pageSize.value = $event"
+			@update:page="list.page.value = $event"
+			@clear="list.clearFilters()"
+		>
+			<template #filters>
+				<label class="inline-filter">
+					<span>Territory</span>
+					<select v-model="list.filters.value.territory" class="inline-filter__select" aria-label="Filter by territory">
+						<option v-for="opt in territoryOptions" :key="opt.value || 'all'" :value="opt.value">{{ opt.label }}</option>
+					</select>
+				</label>
+			</template>
+		</ListControlsBar>
 
 		<div v-if="deleteError" class="delete-error" role="alert">{{ deleteError }}</div>
 
@@ -187,13 +220,13 @@ function clearSearch() {
 				</template>
 			</EmptyState>
 			<EmptyState
-				v-else-if="filteredClients.length === 0"
+				v-else-if="list.total.value === 0"
 				:icon="SearchIcon"
-				title="No matching clients"
-				description="No clients match your search. Try a different name, contact, or territory."
+				title="No records found."
+				description="Try a different search or filter, or clear them to see all clients."
 			>
 				<template #action>
-					<button class="btn-secondary" @click="clearSearch">Clear search</button>
+					<button class="btn-secondary" @click="list.clearFilters()">Clear</button>
 				</template>
 			</EmptyState>
 			<div v-else class="table-scroll">
@@ -212,7 +245,7 @@ function clearSearch() {
 					</thead>
 					<tbody>
 						<tr
-							v-for="c in filteredClients"
+							v-for="c in list.paged.value"
 							:key="c.name"
 							class="clickable-row"
 							@click="openDetail(c)"
@@ -274,10 +307,10 @@ function clearSearch() {
 	height: 14px;
 	flex-shrink: 0;
 }
-.page-search {
-	max-width: 360px;
-	margin-bottom: var(--space-4);
-}
+.page-toolbar { margin-bottom: var(--space-3); }
+.page-search { max-width: 360px; }
+.inline-filter { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-xs); color: var(--color-gray-600); font-weight: 500; }
+.inline-filter__select { border: 1px solid var(--color-gray-200); border-radius: var(--radius-md); padding: 6px 10px; font-size: var(--fs-sm); background: var(--color-white); color: var(--color-gray-900); min-width: 180px; }
 .delete-error {
 	display: flex;
 	align-items: center;

@@ -6,18 +6,19 @@ import DealDetailDialog from '@/pages/business-dev/DealDetailDialog.vue'
 import { useToast } from '@/composables/useToast'
 import { session } from '@/data/session'
 import { displayValue, formatCurrency, formatDateTime } from '@/utils/format'
+import { useListControls } from '@/utils/useListControls'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import AppSkeleton from '@/components/ui/AppSkeleton.vue'
 import AppSearchInput from '@/components/ui/AppSearchInput.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
+import ListControlsBar from '@/components/ui/ListControlsBar.vue'
 import PlusIcon from '~icons/lucide/plus'
 import SearchIcon from '~icons/lucide/search'
 
 const { showToast } = useToast()
 const canWrite = computed(() => session.canWrite('Deal'))
-const search = ref('')
 
 const dealsResource = createListResource({
 	doctype: 'Deal',
@@ -36,22 +37,38 @@ const stagesResource = createListResource({
 })
 
 const firstStage = computed(() => stagesResource.data?.[0]?.stage_name || '')
-
-const filteredDeals = computed(() => {
-	const list = dealsResource.data || []
-	if (!search.value.trim()) return list
-	const q = search.value.toLowerCase()
-	return list.filter(
-		(d) =>
-			(d.deal_title || '').toLowerCase().includes(q) ||
-			(d.client || '').toLowerCase().includes(q) ||
-			(d.stage || '').toLowerCase().includes(q)
-	)
+const deals = computed(() => dealsResource.data || [])
+const stageOptions = computed(() => {
+	const values = [...new Set(deals.value.map((d) => d.stage).filter(Boolean))].sort((a,b)=>a.localeCompare(b))
+	return [{ label: 'All stages', value: '' }, ...values.map((v) => ({ label: v, value: v }))]
 })
-
-function clearSearch() {
-	search.value = ''
-}
+const sortOptions = [
+	{ label: 'Modified (newest)', value: 'creation|desc' },
+	{ label: 'Title (A-Z)', value: 'deal_title|asc' },
+	{ label: 'Title (Z-A)', value: 'deal_title|desc' },
+	{ label: 'Value (high-low)', value: 'value|desc' },
+	{ label: 'Value (low-high)', value: 'value|asc' },
+	{ label: 'Expected close (soonest)', value: 'expected_close_date|asc' },
+]
+const list = useListControls(deals, {
+	searchFields: (d) => [d.deal_title, d.client, d.stage],
+	filterDefs: [{ key: 'stage', getValue: (d) => d.stage }],
+	initialSortKey: 'creation',
+	initialSortDir: 'desc',
+	initialPageSize: 10,
+	getSortValue: (row, key) => {
+		if (key === 'value') return Number(row?.value || 0)
+		return row?.[key]
+	},
+})
+const sortValue = computed({
+	get: () => list.sortKey.value + '|' + list.sortDir.value,
+	set: (value) => {
+		const [key, dir] = String(value).split('|')
+		list.sortKey.value = key
+		list.sortDir.value = dir || 'asc'
+	},
+})
 
 const showDealDialog = ref(false)
 const showDealDetail = ref(false)
@@ -92,12 +109,37 @@ function onDeleted() {
 			</template>
 		</PageHeader>
 
-		<AppSearchInput
-			v-model="search"
-			class="page-search"
-			label="Search deals"
-			placeholder="Search by title, client, or stage..."
-		/>
+		<div class="page-toolbar">
+			<AppSearchInput
+				v-model="list.search.value"
+				class="page-search"
+				label="Search deals"
+				placeholder="Search by title, client, or stage..."
+			/>
+		</div>
+		<ListControlsBar
+			:sort-value="sortValue"
+			:sort-options="sortOptions"
+			:page-size="list.pageSize.value"
+			:page-size-options="list.pageSizeOptions"
+			:page="list.page.value"
+			:total-pages="list.totalPages.value"
+			:total="list.total.value"
+			:has-active-filters="list.hasActiveFilters.value"
+			@update:sort-value="sortValue = $event"
+			@update:page-size="list.pageSize.value = $event"
+			@update:page="list.page.value = $event"
+			@clear="list.clearFilters()"
+		>
+			<template #filters>
+				<label class="inline-filter">
+					<span>Stage</span>
+					<select v-model="list.filters.value.stage" class="inline-filter__select" aria-label="Filter by stage">
+						<option v-for="opt in stageOptions" :key="opt.value || 'all'" :value="opt.value">{{ opt.label }}</option>
+					</select>
+				</label>
+			</template>
+		</ListControlsBar>
 
 		<div class="table-wrap">
 			<AppSkeleton
@@ -129,13 +171,13 @@ function onDeleted() {
 				</template>
 			</EmptyState>
 			<EmptyState
-				v-else-if="filteredDeals.length === 0"
+				v-else-if="list.total.value === 0"
 				:icon="SearchIcon"
-				title="No matching deals"
-				description="No deals match your search. Try a different title, client, or stage."
+				title="No records found."
+				description="Try a different search or filter, or clear them to see all deals."
 			>
 				<template #action>
-					<button class="btn-secondary" @click="clearSearch">Clear search</button>
+					<button class="btn-secondary" @click="list.clearFilters()">Clear</button>
 				</template>
 			</EmptyState>
 			<div v-else class="table-scroll">
@@ -152,7 +194,7 @@ function onDeleted() {
 					</thead>
 					<tbody>
 						<tr
-							v-for="d in filteredDeals"
+							v-for="d in list.paged.value"
 							:key="d.name"
 							class="clickable-row"
 							@click="openDetail(d)"
@@ -193,10 +235,10 @@ function onDeleted() {
 	height: 14px;
 	flex-shrink: 0;
 }
-.page-search {
-	max-width: 360px;
-	margin-bottom: var(--space-4);
-}
+.page-toolbar { margin-bottom: var(--space-3); }
+.page-search { max-width: 360px; }
+.inline-filter { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-xs); color: var(--color-gray-600); font-weight: 500; }
+.inline-filter__select { border: 1px solid var(--color-gray-200); border-radius: var(--radius-md); padding: 6px 10px; font-size: var(--fs-sm); background: var(--color-white); color: var(--color-gray-900); min-width: 180px; }
 .table-wrap {
 	background: var(--color-white);
 	border: 1px solid var(--color-gray-200);

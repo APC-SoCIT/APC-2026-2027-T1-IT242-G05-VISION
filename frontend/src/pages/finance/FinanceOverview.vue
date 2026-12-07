@@ -416,22 +416,24 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 					/>
 					<span v-if="asOfError" class="as-of-error">{{ asOfError }}</span>
 				</div>
-				<div class="record-filters">
-					<select v-model="selectedRecordType" aria-label="Filter by record type">
-						<option value="all">All record types</option>
-						<option value="invoices">Invoices</option>
-						<option value="payments">Client Payments</option>
-						<option value="expenses">Expenses</option>
-					</select>
-					<input
-						v-model="selectedClient"
-						type="search"
-						placeholder="Filter by client..."
-						aria-label="Filter by client"
-					/>
-				</div>
 			</template>
 		</PageHeader>
+
+		<div class="record-filters record-filters--standalone">
+			<label class="record-filter">
+				<span>Record type</span>
+				<select v-model="selectedRecordType" aria-label="Filter by record type">
+					<option value="all">All record types</option>
+					<option value="invoices">Invoices</option>
+					<option value="payments">Client Payments</option>
+					<option value="expenses">Expenses</option>
+				</select>
+			</label>
+			<label class="record-filter">
+				<span>Client</span>
+				<input v-model="selectedClient" type="search" placeholder="Filter by client..." aria-label="Filter by client" />
+			</label>
+		</div>
 
 		<div class="tiles">
 			<div class="tile">
@@ -1266,6 +1268,20 @@ tr.drill-total td {
 	align-items: center;
 	gap: var(--space-2);
 	flex-wrap: wrap;
+}
+.record-filters--standalone {
+	margin-bottom: var(--space-4);
+}
+.record-filter {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	font-size: var(--fs-xs);
+	color: var(--color-gray-600);
+	font-weight: 500;
+}
+.record-filter > span {
+	white-space: nowrap;
 }
 .record-filters select,
 .record-filters input,
