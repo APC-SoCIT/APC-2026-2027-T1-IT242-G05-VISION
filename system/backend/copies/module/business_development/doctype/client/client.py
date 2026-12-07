@@ -5,7 +5,7 @@ from frappe.model.document import Document
 
 class Client(Document):
 	def autoname(self):
-		self._normalize_names() #removed require=False as False is already default value
+		self._normalize_names(require=False)
 		self.name = self.client_name
 
 	def validate(self):
