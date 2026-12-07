@@ -160,7 +160,7 @@ function onDeleted() {
 							<td class="strong">{{ d.deal_title }}</td>
 							<td>{{ displayValue(d.client) }}</td>
 							<td>
-								<StatusBadge :value="stage" />
+								<StatusBadge :value="d.stage" />
 							</td>
 							<td>{{ formatCurrency(d.value) }}</td>
 							<td>{{ displayValue(d.expected_close_date) }}</td>

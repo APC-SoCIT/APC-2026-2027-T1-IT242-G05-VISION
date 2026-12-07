@@ -30,6 +30,12 @@ const TONES = {
 	Maintenance: 'warning',
 	'Sent to Finance': 'info',
 	Inactive: 'danger',
+	Lead: 'neutral',
+	Qualified: 'info',
+	Proposal: 'info',
+	Negotiation: 'warning',
+	Won: 'success',
+	Lost: 'danger',
 }
 
 const tone = computed(() => TONES[props.value] || 'neutral')
@@ -57,8 +63,8 @@ const tone = computed(() => TONES[props.value] || 'neutral')
 	color: var(--color-emerald-800);
 }
 .status-badge--warning {
-  background: var(--color-amber-800);
-  color: var(--color-amber-600);
+	background: #fef3c7;
+	color: #92400e;
 }
 .status-badge--danger {
 	background: var(--color-red-100);
