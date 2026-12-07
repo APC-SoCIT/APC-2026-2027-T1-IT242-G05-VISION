@@ -127,7 +127,7 @@ const recordFilters = computed(() => ({
 	client: selectedClient.value,
 }))
 const recordsCall = createResource({
-	url: 'my_custom_app.shared.dashboard.finance_records_and_metrics',
+	url: 'vision_system.shared.dashboard.finance_records_and_metrics',
 	params: recordFilters.value,
 	auto: true,
 })
@@ -139,7 +139,7 @@ watch(
 	() => recordsCall.error,
 	(error) => {
 		if (error) {
-			call('my_custom_app.shared.dashboard.log_dashboard_error', {
+			call('vision_system.shared.dashboard.log_dashboard_error', {
 				source: 'finance',
 				message: error.message || String(error),
 			}).catch(() => {})

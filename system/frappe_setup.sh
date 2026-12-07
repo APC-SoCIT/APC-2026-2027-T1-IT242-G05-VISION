@@ -35,13 +35,13 @@ echo "Creating the app's modules"
 APP_DIR="$SCRIPT_DIR/backend/frappe-bench/apps/vision_system/vision_system"
 cp "$SCRIPT_DIR/backend/copies/modules.txt" "$APP_DIR/modules.txt"
 
-# For copying over DocTypes to their respective modules
+# For copying over DocTypes and functions to their respective modules
 while IFS= read -r module || [ -n "$module" ]; do
     [ -z "$module" ] && continue
     folder=$(echo "$module" | tr '[:upper:] ' '[:lower:]_')
     mkdir -p "$APP_DIR/$folder"
     touch "$APP_DIR/$folder/__init__.py"
-    cp -r "$SCRIPT_DIR/backend/copies/module/$folder/doctype" "$APP_DIR/$folder/"
+    cp -r "$SCRIPT_DIR/backend/copies/module/$folder/." "$APP_DIR/$folder/"
 done < "$APP_DIR/modules.txt"
 
 # For installing the vision_system app onto the site

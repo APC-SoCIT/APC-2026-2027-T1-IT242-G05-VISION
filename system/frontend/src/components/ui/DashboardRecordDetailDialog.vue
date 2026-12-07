@@ -54,7 +54,7 @@ const show = computed({
 })
 
 const detail = createResource({
-	url: 'my_custom_app.shared.dashboard.get_dashboard_record',
+	url: 'vision_system.shared.dashboard.get_dashboard_record',
 	params: {},
 	auto: false,
 })

@@ -1,7 +1,7 @@
 import frappe
 from frappe.model.document import Document
 
-from my_custom_app.finance.projects import CONFIRMED, ensure_project
+from vision_system.finance.projects import CONFIRMED, ensure_project
 
 
 class ServiceContract(Document):

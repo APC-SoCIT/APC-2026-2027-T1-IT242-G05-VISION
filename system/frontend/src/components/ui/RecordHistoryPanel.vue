@@ -102,7 +102,7 @@ async function load() {
 	loading.value = true
 	errorText.value = ''
 	try {
-		const data = await call('my_custom_app.shared.dashboard.get_record_history', {
+		const data = await call('vision_system.shared.dashboard.get_record_history', {
 			doctype: props.doctype,
 			name: props.docname,
 		})
