@@ -50,6 +50,11 @@
    "fieldtype": "Date"
   },
   {
+   "fieldname": "notes",
+   "label": "Notes",
+   "fieldtype": "Small Text"
+  },
+  {
    "fieldname": "items",
    "label": "Products",
    "fieldtype": "Table",

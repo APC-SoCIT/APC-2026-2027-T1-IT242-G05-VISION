@@ -14,6 +14,11 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "description",
+   "label": "Description",
+   "fieldtype": "Small Text"
+  },
+  {
    "fieldname": "color",
    "label": "Color",
    "fieldtype": "Data"
