@@ -1,6 +1,6 @@
 <template>
 	<div class="app-shell">
-		<Sidebar v-if="!route.meta.showSidebar" />
+		<Sidebar v-if="route.meta.showSidebar !== false" />
 		<main class="app-main">
 			<router-view />
 		</main>
