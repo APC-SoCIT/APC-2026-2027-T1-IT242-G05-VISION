@@ -45,13 +45,14 @@ function onUpdated() {
 <template>
 	<div class="stages-page">
 		<PageHeader title="Business Development · Stages">
-			<template v-if="canWrite" #actions>
-				<button class="btn-secondary" @click="openManage">
-					<PlusIcon class="btn-icon" aria-hidden="true" />
-					Add Stage
-				</button>
-			</template>
 		</PageHeader>
+
+		<div v-if="canWrite" class="toolbar">
+			<button class="btn-secondary" @click="openManage">
+				<SettingsIcon class="btn-icon" aria-hidden="true" />
+				Manage Stages
+			</button>
+		</div>
 
 		<div class="table-wrap">
 			<AppSkeleton
@@ -91,7 +92,6 @@ function onUpdated() {
 							<th>Stage Name</th>
 							<th>Position</th>
 							<th>Status</th>
-							<th v-if="canWrite"><span class="sr-only">Actions</span></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -101,26 +101,23 @@ function onUpdated() {
 							class="clickable-row"
 							@click="openDetail(stage)"
 						>
-							<td class="strong">
-								<span
-									class="dot"
-									:style="{
-										background: stage.color || 'var(--color-gray-400)',
-									}"
-								></span>
-								{{ stage.stage_name }}
+							<td>
+								<div class="strong">
+									<span
+										class="dot"
+										:style="{
+											background: stage.color || 'var(--color-gray-400)',
+										}"
+									></span>
+									{{ stage.stage_name }}
+								</div>
 							</td>
 							<td>{{ displayValue(stage.sequence) }}</td>
 							<td>
 								<span v-if="stage.is_locked" class="locked-badge">locked</span>
 								<span v-else class="muted">—</span>
 							</td>
-							<td v-if="canWrite" class="actions" @click.stop>
-								<button class="btn-secondary" @click="openManage">
-									<SettingsIcon class="btn-icon" aria-hidden="true" />
-									Manage
-								</button>
-							</td>
+
 						</tr>
 					</tbody>
 				</table>
@@ -216,5 +213,10 @@ function onUpdated() {
 	clip: rect(0, 0, 0, 0);
 	white-space: nowrap;
 	border: 0;
+}
+.toolbar {
+	display: flex;
+	justify-content: flex-start;
+	margin-bottom: var(--space-3);
 }
 </style>
