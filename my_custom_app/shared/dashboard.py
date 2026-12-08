@@ -53,7 +53,7 @@ DETAIL_FIELDS = {
 		"status",
 		"milestone",
 	],
-	"Pipeline Stage": ["stage_name", "sequence", "color", "is_locked"],
+	"Pipeline Stage": ["stage_name", "description", "sequence", "color", "is_locked"],
 	"Product": ["product_name", "type", "description"],
 	"Project": [
 		"project_name",

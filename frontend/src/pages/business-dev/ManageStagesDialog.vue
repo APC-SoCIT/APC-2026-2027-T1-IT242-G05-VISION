@@ -24,6 +24,7 @@
 							placeholder="Position"
 							aria-label="Stage position"
 						/>
+						<textarea v-model="editDesc" class="desc-input" rows="2" placeholder="Description (optional)" aria-label="Stage description"></textarea>
 					</div>
 					<span v-else class="stage-label">
 						{{ stage.stage_name }}
@@ -102,6 +103,7 @@
 					<template #prefix><PlusIcon aria-hidden="true" /></template>
 					Add
 				</AppButton>
+				<textarea v-model="newStageDesc" class="desc-input" rows="2" placeholder="Description (optional)" aria-label="New stage description"></textarea>
 			</div>
 
 			<div v-if="errorMsg" class="error-msg">{{ errorMsg }}</div>
@@ -153,7 +155,7 @@ watch(show, (v) => {
 
 const stagesResource = createListResource({
 	doctype: 'Pipeline Stage',
-	fields: ['name', 'stage_name', 'color', 'is_locked', 'sequence'],
+	fields: ['name', 'stage_name', 'color', 'is_locked', 'sequence', 'description'],
 	orderBy: 'sequence asc',
 	pageLength: 100,
 	auto: true,
@@ -177,6 +179,7 @@ const errorMsg = ref('')
 const editingName = ref(null)
 const editValue = ref('')
 const editSeq = ref(0)
+const editDesc = ref('')
 const renaming = ref(false)
 const editAttempted = ref(false)
 const editNameError = computed(() =>
@@ -187,6 +190,7 @@ function startRename(stage) {
 	editingName.value = stage.name
 	editValue.value = stage.stage_name
 	editSeq.value = stage.sequence ?? 0
+	editDesc.value = stage.description || ''
 	editAttempted.value = false
 	errorMsg.value = ''
 }
@@ -195,13 +199,15 @@ async function confirmRename(stage) {
 	editAttempted.value = true
 	const newName = editValue.value.trim()
 	const newSeq = Number(editSeq.value)
+	const newDesc = editDesc.value.trim()
 	if (!newName) {
 		errorMsg.value = 'Please complete all required stage details.'
 		return
 	}
 	const nameChanged = newName !== stage.stage_name
 	const seqChanged = newSeq !== Number(stage.sequence ?? 0)
-	if (!nameChanged && !seqChanged) {
+	const descChanged = newDesc !== (stage.description || '')
+	if (!nameChanged && !seqChanged && !descChanged) {
 		editingName.value = null
 		return
 	}
@@ -227,6 +233,14 @@ async function confirmRename(stage) {
 				name: nameChanged ? newName : stage.name,
 				fieldname: 'sequence',
 				value: newSeq,
+			})
+		}
+		if (descChanged) {
+			await call('frappe.client.set_value', {
+				doctype: 'Pipeline Stage',
+				name: nameChanged ? newName : stage.name,
+				fieldname: 'description',
+				value: newDesc,
 			})
 		}
 		editingName.value = null
@@ -300,6 +314,7 @@ const colorPresets = [
 ]
 const newStageName = ref('')
 const newStageColor = ref(colorPresets[0])
+const newStageDesc = ref('')
 const adding = ref(false)
 const addAttempted = ref(false)
 const newStageError = computed(() =>
@@ -327,10 +342,12 @@ async function addStage() {
 				color: newStageColor.value,
 				is_locked: 0,
 				sequence: maxSeq + 1,
+				description: newStageDesc.value.trim(),
 			},
 		})
 		newStageName.value = ''
 		newStageColor.value = colorPresets[0]
+		newStageDesc.value = ''
 		addAttempted.value = false
 		await stagesResource.reload()
 		emit('updated')
@@ -379,6 +396,7 @@ async function addStage() {
 	flex: 1;
 	align-items: flex-start;
 	gap: var(--space-2);
+	flex-wrap: wrap;
 }
 .seq-input {
 	width: 96px;
@@ -430,6 +448,16 @@ async function addStage() {
 .swatch.selected {
 	border-color: var(--color-gray-900);
 	box-shadow: 0 0 0 2px var(--color-white), 0 0 0 3px var(--color-gray-900);
+}
+
+.desc-input {
+	width: 100%;
+	padding: var(--space-2);
+	border: 1px solid var(--color-gray-200);
+	border-radius: var(--radius-md);
+	font: inherit;
+	font-size: var(--fs-sm);
+	resize: vertical;
 }
 
 .error-msg {
