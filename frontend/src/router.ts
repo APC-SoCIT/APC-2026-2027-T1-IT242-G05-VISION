@@ -35,7 +35,7 @@ const routes = [
     path: '/login',
     name: 'Login',
     component: () => import('@/pages/Login.vue'),
-    meta: { public: true },
+    meta: { public: true, showSidebar: false },
   },
   {
     path: '/dashboard',
