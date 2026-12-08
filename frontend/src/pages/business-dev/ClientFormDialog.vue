@@ -12,18 +12,16 @@
 					@unavailable="onImportUnavailable"
 				/>
 				<AppTextInput
-					v-model="form.first_name"
-					label="First Name"
+					v-model="form.client_name"
+					label="Client Name"
 					:required="!isEdit"
-					placeholder="e.g. Juan"
-					:error="fieldError('first_name')"
+					placeholder="e.g. Acme Inc."
+					:error="fieldError('client_name')"
 				/>
 				<AppTextInput
-					v-model="form.last_name"
-					label="Last Name"
-					:required="!isEdit"
-					placeholder="e.g. Dela Cruz"
-					:error="fieldError('last_name')"
+					v-model="form.contact_person"
+					label="Contact Person"
+					placeholder="e.g. John Doe"
 				/>
 				<AppTextInput
 					v-model="form.street_barangay"
@@ -46,7 +44,6 @@
 					placeholder="e.g. 1203"
 				/>
 				<AppTextInput v-model="form.country" label="Country" />
-				<AppTextInput v-model="form.contact_person" label="Contact Person" />
 				<AppTextInput v-model="form.contact_email" type="email" label="Contact Email" />
 				<AppTextInput v-model="form.contact_phone" label="Contact Phone" />
 				<AppTextInput
@@ -106,8 +103,6 @@ const dialogTitle = computed(() => (isEdit.value ? 'Edit Client' : 'Add Client')
 
 const form = reactive({
 	client_name: '',
-	first_name: '',
-	last_name: '',
 	street_barangay: '',
 	city_municipality: '',
 	province: '',
@@ -120,14 +115,13 @@ const form = reactive({
 })
 
 const canSave = computed(
-	() => isEdit.value || (!!form.first_name.trim() && !!form.last_name.trim())
+	() => isEdit.value || !!form.client_name.trim()
 )
 const showRequired = computed(() => attempted.value && !canSave.value)
 
 function fieldError(field) {
 	if (isEdit.value || !attempted.value) return ''
-	if (field === 'first_name' && !form.first_name.trim()) return 'First name is required.'
-	if (field === 'last_name' && !form.last_name.trim()) return 'Last name is required.'
+	if (field === 'client_name' && !form.client_name.trim()) return 'Please complete all required client details.'
 	return ''
 }
 
@@ -171,23 +165,21 @@ async function prepare() {
 
 	loading.value = true
 	try {
-		const doc = await call('frappe.client.get', {
-			doctype: 'Client',
-			name: props.editName,
-		})
-		loaded.value = doc
-		form.client_name = doc.client_name || ''
-		form.first_name = doc.first_name || ''
-		form.last_name = doc.last_name || ''
-		form.street_barangay = doc.street_barangay || doc.address || ''
-		form.city_municipality = doc.city_municipality || ''
-		form.province = doc.province || ''
-		form.postal_code = doc.postal_code || ''
-		form.country = doc.country || 'Philippines'
-		form.contact_person = doc.contact_person || ''
-		form.contact_email = doc.contact_email || ''
-		form.contact_phone = doc.contact_phone || ''
-		form.territory = doc.territory || ''
+	const doc = await call('frappe.client.get', {
+		doctype: 'Client',
+		name: props.editName,
+	})
+	loaded.value = doc
+	form.client_name = doc.client_name || ''
+	form.street_barangay = doc.street_barangay || doc.address || ''
+	form.city_municipality = doc.city_municipality || ''
+	form.province = doc.province || ''
+	form.postal_code = doc.postal_code || ''
+	form.country = doc.country || 'Philippines'
+	form.contact_person = doc.contact_person || ''
+	form.contact_email = doc.contact_email || ''
+	form.contact_phone = doc.contact_phone || ''
+	form.territory = doc.territory || ''
 	} catch (e) {
 		loadError.value = e
 	} finally {
@@ -205,11 +197,7 @@ function applyImport(values) {
 	Object.keys(form).forEach((key) => {
 		if (values[key] !== undefined) form[key] = values[key]
 	})
-	if (values.client_name && !form.first_name && !form.last_name) {
-		const parts = String(values.client_name).trim().split(/\s+/)
-		form.first_name = parts.shift() || ''
-		form.last_name = parts.join(' ')
-	}
+	if (values.client_name && !form.client_name) form.client_name = values.client_name
 	if (values.address && !form.street_barangay) form.street_barangay = values.address
 }
 
@@ -221,8 +209,6 @@ function submit() {
 	attempted.value = true
 	if (!canSave.value || isLoading.value) return
 	const payload = { ...form }
-	const fullName = `${form.first_name.trim()} ${form.last_name.trim()}`.trim()
-	if (fullName) payload.client_name = fullName
 	const doc = isEdit.value ? { ...loaded.value, ...payload } : { doctype: 'Client', ...payload }
 	activeResource.value.submit(
 		{ doc },

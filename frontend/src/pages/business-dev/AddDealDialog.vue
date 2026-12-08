@@ -42,8 +42,14 @@
 						placeholder="Search clients..."
 					/>
 					<div v-else class="new-box">
-						<AppTextInput v-model="clientForm.first_name" placeholder="First name *" />
-						<AppTextInput v-model="clientForm.last_name" placeholder="Last name *" />
+						<AppTextInput
+							v-model="clientForm.client_name"
+							placeholder="Client name *"
+						/>
+						<AppTextInput
+							v-model="clientForm.contact_person"
+							placeholder="Contact person"
+						/>
 						<AppTextInput
 							v-model="clientForm.street_barangay"
 							placeholder="Street & barangay"
@@ -56,10 +62,6 @@
 						<AppTextInput v-model="clientForm.postal_code" placeholder="Postal code" />
 						<AppTextInput v-model="clientForm.country" placeholder="Country" />
 						<AppTextInput
-							v-model="clientForm.contact_person"
-							placeholder="Contact person"
-						/>
-						<AppTextInput
 							v-model="clientForm.contact_email"
 							type="email"
 							placeholder="Contact email"
@@ -71,7 +73,7 @@
 						<AppTextInput v-model="clientForm.territory" placeholder="Territory" />
 					</div>
 					<p v-if="attempted && !clientOk" class="field-error">
-						Select an existing client or enter the new client's first and last name.
+						Select an existing client or enter the new client's name.
 					</p>
 				</div>
 
@@ -266,8 +268,6 @@ const productTypes = ['Software', 'Hardware', 'Consulting', 'Support']
 const newClient = ref(false)
 const clientForm = reactive({
 	client_name: '',
-	first_name: '',
-	last_name: '',
 	street_barangay: '',
 	city_municipality: '',
 	province: '',
@@ -277,7 +277,6 @@ const clientForm = reactive({
 	contact_email: '',
 	contact_phone: '',
 	territory: '',
-	address: '',
 })
 
 const form = reactive({
@@ -346,9 +345,9 @@ const validItems = computed(() =>
 
 const clientOk = computed(() =>
 	newClient.value
-		? !!clientForm.first_name.trim() && !!clientForm.last_name.trim()
+		? !!clientForm.client_name.trim()
 		: !!form.client
-)
+	)
 const canSubmit = computed(() => form.deal_title && clientOk.value && validItems.value.length > 0)
 const showRequired = computed(() => attempted.value && !canSubmit.value)
 
@@ -386,15 +385,7 @@ function applyImport(values) {
 		newClient.value = false
 	} else if (values.client_name || values.client) {
 		newClient.value = true
-		const importedName = values.client_name || values.client
-		clientForm.client_name = importedName
-		if (values.first_name !== undefined) clientForm.first_name = values.first_name
-		if (values.last_name !== undefined) clientForm.last_name = values.last_name
-		if (!clientForm.first_name && !clientForm.last_name) {
-			const parts = String(importedName).trim().split(/\s+/)
-			clientForm.first_name = parts.shift() || ''
-			clientForm.last_name = parts.join(' ')
-		}
+		clientForm.client_name = values.client_name || values.client
 		if (values.street_barangay !== undefined)
 			clientForm.street_barangay = values.street_barangay
 		else if (values.address !== undefined) clientForm.street_barangay = values.address
@@ -441,9 +432,7 @@ function submit() {
 				? {
 						new: {
 							...clientForm,
-							client_name:
-								`${clientForm.first_name.trim()} ${clientForm.last_name.trim()}`.trim() ||
-								clientForm.client_name,
+							client_name: clientForm.client_name || '',
 						},
 				  }
 				: { existing: form.client },

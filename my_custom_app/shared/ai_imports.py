@@ -16,8 +16,6 @@ MAX_SOURCE_CHARS = 60000
 RECORD_FIELDS = {
 	"client": [
 		"client_name",
-		"first_name",
-		"last_name",
 		"address",
 		"street_barangay",
 		"city_municipality",

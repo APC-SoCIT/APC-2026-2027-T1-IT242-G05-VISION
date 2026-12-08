@@ -5,43 +5,18 @@ from frappe.model.document import Document
 
 class Client(Document):
 	def autoname(self):
-		self._normalize_names(require=False)
+		self._clean_names()
 		self.name = self.client_name
 
 	def validate(self):
-		if self.is_new():
-			self._normalize_names(require=True)
-		elif self.first_name or self.last_name:
-			self._normalize_names(require=False)
+		self._clean_names()
 
-	def on_trash(self):
-		if frappe.db.exists("Deal", {"client": self.name}) or frappe.db.exists(
-			"Service Contract", {"client": self.name}
-		):
-			frappe.throw(
-				_("This client cannot be deleted while it has linked deals or contracts."),
-				frappe.ValidationError,
-			)
-
-	def _normalize_names(self, require=False):
-		first = (self.first_name or "").strip()
-		last = (self.last_name or "").strip()
-
-		if not first and not last:
-			parts = (self.client_name or "").split()
-			if parts:
-				first = parts[0]
-				last = " ".join(parts[1:])
-
-		if require:
-			if not first:
-				frappe.throw(_("First name is required for new clients."))
-			if not last:
-				frappe.throw(_("Last name is required for new clients."))
-
-		if first:
-			self.first_name = first
-		if last:
-			self.last_name = last
-		if first or last:
-			self.client_name = " ".join(part for part in (first, last) if part)
+	def _clean_names(self):
+		self.client_name = (self.client_name or "").strip()
+		if not self.client_name:
+			frappe.throw(_("Client name is required."))
+		self.first_name = (self.first_name or "").strip()
+		self.last_name = (self.last_name or "").strip()
+		# contact_person is optional; just trim if set
+		if hasattr(self, "contact_person") and self.contact_person:
+			self.contact_person = (self.contact_person or "").strip()

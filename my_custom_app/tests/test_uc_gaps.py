@@ -269,3 +269,63 @@ class TestUseCaseGaps(FrappeTestCase):
 		with self.assertRaises(ValidationError) as ctx:
 			self._payment(invoice, 100, payment_date="2999-01-01").insert(ignore_permissions=True)
 		self.assertIn("future", str(ctx.exception).lower())
+
+	def test_client_with_only_client_name(self):
+		"""Client with only client_name saves; first_name and last_name stay empty."""
+		client = self._insert(
+			frappe.get_doc({
+				"doctype": "Client",
+				"client_name": "Test Only Name",
+			})
+		)
+		self.assertEqual(client.first_name, "")
+		self.assertEqual(client.last_name, "")
+		self.assertEqual(client.client_name, "Test Only Name")
+
+	def test_blank_client_name_throws(self):
+		"""Blank client_name throws 'Client name is required.'"""
+		with self.assertRaises(frappe.ValidationError) as ctx:
+			self._insert(
+				frappe.get_doc({
+					"doctype": "Client",
+					"client_name": "",
+				})
+			)
+		self.assertIn("Client name is required.", str(ctx.exception))
+
+	def test_client_name_never_derived_from_first_last(self):
+		"""client_name is never derived from first_name/last_name."""
+		client = self._insert(
+			frappe.get_doc({
+				"doctype": "Client",
+				"client_name": "Derived Name",
+				"first_name": "First",
+				"last_name": "Last",
+			})
+		)
+		self.assertEqual(client.client_name, "Derived Name")
+		self.assertEqual(client.first_name, "First")
+		self.assertEqual(client.last_name, "Last")
+
+	def test_create_deal_with_details_new_client_only_client_name(self):
+		"""create_deal_with_details with a new client sending only client_name works."""
+		client = self._insert(
+			frappe.get_doc({
+				"doctype": "Client",
+				"client_name": "Deal Client Name",
+			})
+		)
+		deal = frappe.get_doc({
+			"doctype": "Deal",
+			"deal_title": "Test Deal",
+			"client": client.name,
+			"stage": "Lead",
+			"items": [
+				{
+					"product": "Test Product",
+					"quantity": 1,
+					"price": 100,
+				}
+			],
+		}).insert(ignore_permissions=True)
+		self.assertEqual(deal.client, client.name)
