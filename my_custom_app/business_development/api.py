@@ -51,15 +51,6 @@ def create_deal_with_details(deal, client, items):
 	return doc.as_dict()
 
 
-def _client_name_parts(client):
-	new = client.get("new") or {}
-	first = (new.get("first_name") or "").strip() or None
-	last = (new.get("last_name") or "").strip() or None
-	# NO split fallback - return stripped values as given, or None
-	return first, last
-
-
-
 def _validate_client(client):
 	existing = client.get("existing")
 	if existing:
@@ -69,7 +60,7 @@ def _validate_client(client):
 
 	new = client.get("new") or {}
 	if not (new.get("client_name") or "").strip():
-		frappe.throw("Client name is required")
+		frappe.throw("Client name is required.")
 
 
 def _validate_items(items):
@@ -106,10 +97,10 @@ def _get_or_create_client(client):
 		return existing
 
 	new = client.get("new") or {}
-	first, last = _client_name_parts(client)
-	name = " ".join(part for part in (first, last) if part)
+	# client_name is ALWAYS the primary source for the Client's name
+	name = (new.get("client_name") or "").strip()
 	if not name:
-		frappe.throw("Client name is required")
+		frappe.throw("Client name is required.")
 
 	found = frappe.db.exists("Client", name)
 	if found:
@@ -118,7 +109,9 @@ def _get_or_create_client(client):
 	doc_fields = {
 		"doctype": "Client",
 		"client_name": name,
-		"contact_person": (new.get("contact_person") or "").strip(),
+		# contact_person: built from first_name/last_name if given,
+		# otherwise from new.contact_person
+		"contact_person": "",
 		"contact_email": (new.get("contact_email") or "").strip(),
 		"contact_phone": (new.get("contact_phone") or "").strip(),
 		"territory": (new.get("territory") or "").strip(),
@@ -129,6 +122,14 @@ def _get_or_create_client(client):
 		"postal_code": (new.get("postal_code") or "").strip(),
 		"country": (new.get("country") or "Philippines").strip(),
 	}
+	# build contact_person from first_name/last_name if given
+	first = (new.get("first_name") or "").strip()
+	last = (new.get("last_name") or "").strip()
+	if first or last:
+		doc_fields["contact_person"] = " ".join(part for part in (first, last) if part)
+	else:
+		doc_fields["contact_person"] = (new.get("contact_person") or "").strip()
+	# first_name/last_name are set as given (may be empty)
 	if first:
 		doc_fields["first_name"] = first
 	if last:

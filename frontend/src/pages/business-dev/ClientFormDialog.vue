@@ -19,9 +19,14 @@
 					:error="fieldError('client_name')"
 				/>
 				<AppTextInput
-					v-model="form.contact_person"
-					label="Contact Person"
-					placeholder="e.g. John Doe"
+					v-model="form.first_name"
+					label="Contact Person First Name"
+					placeholder="e.g. John"
+				/>
+				<AppTextInput
+					v-model="form.last_name"
+					label="Contact Person Last Name"
+					placeholder="e.g. Doe"
 				/>
 				<AppTextInput
 					v-model="form.street_barangay"
@@ -54,6 +59,13 @@
 				<div v-if="showRequired" class="error-msg" role="alert">
 					<AlertCircleIcon class="btn-icon" aria-hidden="true" />
 					Please complete all required client details.
+				</div>
+				<!-- Show current contact person when first_name and last_name are both empty -->
+				<div
+					v-if="loaded && !form.first_name && !form.last_name && loaded.contact_person"
+					class="text-muted"
+				>
+					Current contact person: {{ loaded.contact_person }}
 				</div>
 				<div v-if="errorText" class="error-msg">
 					<AlertCircleIcon class="btn-icon" aria-hidden="true" />
@@ -95,7 +107,7 @@ const importError = ref('')
 const attempted = ref(false)
 watch(
 	() => props.modelValue,
-	(v) => (show.value = v)
+	(v) => (show.value = v),
 )
 
 const isEdit = computed(() => !!props.editName)
@@ -103,25 +115,25 @@ const dialogTitle = computed(() => (isEdit.value ? 'Edit Client' : 'Add Client')
 
 const form = reactive({
 	client_name: '',
+	first_name: '',
+	last_name: '',
 	street_barangay: '',
 	city_municipality: '',
 	province: '',
 	postal_code: '',
 	country: 'Philippines',
-	contact_person: '',
 	contact_email: '',
 	contact_phone: '',
 	territory: '',
 })
 
-const canSave = computed(
-	() => isEdit.value || !!form.client_name.trim()
-)
+const canSave = computed(() => isEdit.value || !!form.client_name.trim())
 const showRequired = computed(() => attempted.value && !canSave.value)
 
 function fieldError(field) {
 	if (isEdit.value || !attempted.value) return ''
-	if (field === 'client_name' && !form.client_name.trim()) return 'Please complete all required client details.'
+	if (field === 'client_name' && !form.client_name.trim())
+		return 'Please complete all required client details.'
 	return ''
 }
 
@@ -165,21 +177,22 @@ async function prepare() {
 
 	loading.value = true
 	try {
-	const doc = await call('frappe.client.get', {
-		doctype: 'Client',
-		name: props.editName,
-	})
-	loaded.value = doc
-	form.client_name = doc.client_name || ''
-	form.street_barangay = doc.street_barangay || doc.address || ''
-	form.city_municipality = doc.city_municipality || ''
-	form.province = doc.province || ''
-	form.postal_code = doc.postal_code || ''
-	form.country = doc.country || 'Philippines'
-	form.contact_person = doc.contact_person || ''
-	form.contact_email = doc.contact_email || ''
-	form.contact_phone = doc.contact_phone || ''
-	form.territory = doc.territory || ''
+		const doc = await call('frappe.client.get', {
+			doctype: 'Client',
+			name: props.editName,
+		})
+		loaded.value = doc
+		form.client_name = doc.client_name || ''
+		form.first_name = doc.first_name || ''
+		form.last_name = doc.last_name || ''
+		form.street_barangay = doc.street_barangay || doc.address || ''
+		form.city_municipality = doc.city_municipality || ''
+		form.province = doc.province || ''
+		form.postal_code = doc.postal_code || ''
+		form.country = doc.country || 'Philippines'
+		form.contact_email = doc.contact_email || ''
+		form.contact_phone = doc.contact_phone || ''
+		form.territory = doc.territory || ''
 	} catch (e) {
 		loadError.value = e
 	} finally {
@@ -208,6 +221,9 @@ function onImportUnavailable() {
 function submit() {
 	attempted.value = true
 	if (!canSave.value || isLoading.value) return
+	// Payload: client_name, first_name, last_name
+	// Backend _clean_names() will derive contact_person from first/last,
+	// or leave it untouched if both are empty.
 	const payload = { ...form }
 	const doc = isEdit.value ? { ...loaded.value, ...payload } : { doctype: 'Client', ...payload }
 	activeResource.value.submit(
@@ -217,7 +233,7 @@ function submit() {
 				emit(isEdit.value ? 'updated' : 'created', saved)
 				show.value = false
 			},
-		}
+		},
 	)
 }
 </script>

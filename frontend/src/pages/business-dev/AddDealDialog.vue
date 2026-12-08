@@ -47,8 +47,12 @@
 							placeholder="Client name *"
 						/>
 						<AppTextInput
-							v-model="clientForm.contact_person"
-							placeholder="Contact person"
+							v-model="clientForm.first_name"
+							placeholder="Contact person first name"
+						/>
+						<AppTextInput
+							v-model="clientForm.last_name"
+							placeholder="Contact person last name"
 						/>
 						<AppTextInput
 							v-model="clientForm.street_barangay"
@@ -228,7 +232,7 @@ const importError = ref('')
 const attempted = ref(false)
 watch(
 	() => props.modelValue,
-	(v) => (show.value = v)
+	(v) => (show.value = v),
 )
 watch(show, (v) => {
 	emit('update:modelValue', v)
@@ -248,7 +252,7 @@ const clientOptions = computed(() =>
 	(clientsResource.data || []).map((c) => ({
 		label: c.client_name || c.name,
 		value: c.name,
-	}))
+	})),
 )
 
 const productsResource = createListResource({
@@ -261,7 +265,7 @@ const productOptions = computed(() =>
 	(productsResource.data || []).map((p) => ({
 		label: p.product_name || p.name,
 		value: p.name,
-	}))
+	})),
 )
 
 const productTypes = ['Software', 'Hardware', 'Consulting', 'Support']
@@ -273,7 +277,8 @@ const clientForm = reactive({
 	province: '',
 	postal_code: '',
 	country: 'Philippines',
-	contact_person: '',
+	first_name: '',
+	last_name: '',
 	contact_email: '',
 	contact_phone: '',
 	territory: '',
@@ -339,15 +344,11 @@ const validItems = computed(() =>
 		(i) =>
 			(i.isNew ? i.newName.trim() && i.newType : i.product) &&
 			Number(i.quantity) > 0 &&
-			Number(i.price) >= 0
-	)
+			Number(i.price) >= 0,
+	),
 )
 
-const clientOk = computed(() =>
-	newClient.value
-		? !!clientForm.client_name.trim()
-		: !!form.client
-	)
+const clientOk = computed(() => (newClient.value ? !!clientForm.client_name.trim() : !!form.client))
 const canSubmit = computed(() => form.deal_title && clientOk.value && validItems.value.length > 0)
 const showRequired = computed(() => attempted.value && !canSubmit.value)
 
@@ -434,7 +435,7 @@ function submit() {
 							...clientForm,
 							client_name: clientForm.client_name || '',
 						},
-				  }
+					}
 				: { existing: form.client },
 			items: validItems.value.map((i) => ({
 				...(i.isNew
@@ -452,7 +453,7 @@ function submit() {
 				clientsResource.reload()
 				productsResource.reload()
 			},
-		}
+		},
 	)
 }
 

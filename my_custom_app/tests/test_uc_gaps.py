@@ -315,6 +315,14 @@ class TestUseCaseGaps(FrappeTestCase):
 				"client_name": "Deal Client Name",
 			})
 		)
+		product = self._insert(
+			frappe.get_doc({
+				"doctype": "Product",
+				"product_name": "Test Product",
+				"type": "Software",
+				"price": 100,
+			})
+		)
 		deal = frappe.get_doc({
 			"doctype": "Deal",
 			"deal_title": "Test Deal",
@@ -322,10 +330,48 @@ class TestUseCaseGaps(FrappeTestCase):
 			"stage": "Lead",
 			"items": [
 				{
-					"product": "Test Product",
+					"product": product.name,
 					"quantity": 1,
 					"price": 100,
 				}
 			],
 		}).insert(ignore_permissions=True)
 		self.assertEqual(deal.client, client.name)
+
+	def test_new_client_first_last_sets_contact_person(self):
+		c = self._insert(frappe.get_doc({"doctype": "Client", "client_name": "Juan Cruz Trading", "first_name": "Juan", "last_name": "Cruz"}))
+		self.assertEqual(c.contact_person, "Juan Cruz")
+
+	def test_old_client_empty_first_last_keeps_contact_person(self):
+		c = self._insert(frappe.get_doc({"doctype": "Client", "client_name": "Old Client"}))
+		frappe.db.set_value("Client", c.name, "contact_person", "Maria Santos")
+		c = frappe.get_doc("Client", c.name)
+		c.save()
+		self.assertEqual(c.contact_person, "Maria Santos")
+
+	def test_old_client_unchanged_first_last_keeps_contact_person(self):
+		c = self._insert(frappe.get_doc({"doctype": "Client", "client_name": "Client A", "first_name": "Juan", "last_name": "Cruz"}))
+		frappe.db.set_value("Client", c.name, "contact_person", "Old Contact")
+		c = frappe.get_doc("Client", c.name)
+		c.save()
+		self.assertEqual(c.contact_person, "Old Contact")
+
+	def test_editing_first_last_updates_contact_person(self):
+		c = self._insert(frappe.get_doc({"doctype": "Client", "client_name": "Client B", "first_name": "Juan", "last_name": "Cruz"}))
+		c = frappe.get_doc("Client", c.name)
+		c.last_name = "Reyes"
+		c.save()
+		self.assertEqual(c.contact_person, "Juan Reyes")
+
+	def test_emptying_first_last_clears_contact_person(self):
+		c = self._insert(frappe.get_doc({"doctype": "Client", "client_name": "Client C", "first_name": "Juan", "last_name": "Cruz"}))
+		c = frappe.get_doc("Client", c.name)
+		c.first_name = ""
+		c.last_name = ""
+		c.save()
+		self.assertEqual(c.contact_person, "")
+
+	def test_acme_corp_keeps_client_name(self):
+		c = self._insert(frappe.get_doc({"doctype": "Client", "client_name": "Acme Corp", "first_name": "Juan", "last_name": "Cruz"}))
+		self.assertEqual(c.client_name, "Acme Corp")
+		self.assertEqual(c.contact_person, "Juan Cruz")
