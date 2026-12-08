@@ -16,7 +16,7 @@ const ROLE_LANDING: [string, string][] = [
 let postLoginRedirect = ''
 
 export function setPostLoginRedirect(path: string) {
-  postLoginRedirect = path && path.startsWith('/') ? path : ''
+  postLoginRedirect = path && path.startsWith('/') && path !== '/' && path !== '/dashboard' ? path : ''
 }
 
 export function roleLanding() {
