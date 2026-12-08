@@ -1,6 +1,5 @@
 <template>
 	<div class="app-shell">
-		<Sidebar />
 		<main class="app-main">
 			<router-view />
 		</main>
@@ -9,7 +8,6 @@
 </template>
 
 <script setup>
-import Sidebar from '@/components/Sidebar.vue'
 import ToastContainer from '@/components/ToastContainer.vue'
 </script>
 
