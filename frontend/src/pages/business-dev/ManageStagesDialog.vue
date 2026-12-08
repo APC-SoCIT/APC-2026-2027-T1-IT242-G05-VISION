@@ -163,6 +163,14 @@ const sortedStages = computed(() =>
 	[...(stagesResource.data || [])].sort((a, b) => (a.sequence || 0) - (b.sequence || 0))
 )
 
+const isDuplicateError = (e) => {
+	const text = String(e?.messages?.[0] || e?.message || '')
+	return (
+		e?.exc_type === 'DuplicateEntryError' ||
+		/already exists|with name .+ exists/i.test(text)
+	)
+}
+
 const errorMsg = ref('')
 
 // --- Rename / Reposition ---
@@ -172,7 +180,7 @@ const editSeq = ref(0)
 const renaming = ref(false)
 const editAttempted = ref(false)
 const editNameError = computed(() =>
-	editAttempted.value && !editValue.value.trim() ? 'Stage name is required.' : ''
+	editAttempted.value && !editValue.value.trim() ? ' ' : ''
 )
 
 function startRename(stage) {
@@ -226,7 +234,9 @@ async function confirmRename(stage) {
 		emit('updated')
 		showToast('Stage Saved')
 	} catch (e) {
-		errorMsg.value = e?.messages?.[0] || 'This stage name is already in use.'
+		errorMsg.value = isDuplicateError(e)
+			? 'This stage name is already in use.'
+			: String(e?.messages?.[0] || e?.message || 'Could not save stage.').replace(/<[^>]+>/g, '')
 	} finally {
 		renaming.value = false
 	}
@@ -293,7 +303,7 @@ const newStageColor = ref(colorPresets[0])
 const adding = ref(false)
 const addAttempted = ref(false)
 const newStageError = computed(() =>
-	addAttempted.value && !newStageName.value.trim() ? 'Stage name is required.' : ''
+	addAttempted.value && !newStageName.value.trim() ? ' ' : ''
 )
 
 async function addStage() {
@@ -326,7 +336,9 @@ async function addStage() {
 		emit('updated')
 		showToast('Stage Saved')
 	} catch (e) {
-		errorMsg.value = e?.messages?.[0] || 'This stage name is already in use.'
+		errorMsg.value = isDuplicateError(e)
+			? 'This stage name is already in use.'
+			: String(e?.messages?.[0] || e?.message || 'Could not save stage.').replace(/<[^>]+>/g, '')
 	} finally {
 		adding.value = false
 	}
