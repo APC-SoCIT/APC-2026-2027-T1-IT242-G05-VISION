@@ -34,7 +34,7 @@
 
 <script setup>
 import { computed, watch } from 'vue'
-import { createResource } from 'frappe-ui'
+import { createResource, Dialog } from 'frappe-ui'
 import AppButton from './AppButton.vue'
 import AppSkeleton from './AppSkeleton.vue'
 import RecordHistoryPanel from './RecordHistoryPanel.vue'
