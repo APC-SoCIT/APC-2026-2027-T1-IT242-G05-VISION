@@ -174,7 +174,7 @@
 				</div>
 
 				<div class="total-row">
-					<span>Total Value</span>
+					<span>Deal value</span>
 					<button
 						class="total-value"
 						:title="peso(totalValue)"
@@ -203,7 +203,7 @@
 				:loading="createDeal.loading"
 				@click="submit"
 			>
-				Save Deal
+				Save
 			</AppButton>
 		</template>
 	</Dialog>

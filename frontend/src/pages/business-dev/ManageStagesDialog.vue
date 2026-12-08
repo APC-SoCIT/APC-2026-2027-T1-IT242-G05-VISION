@@ -77,7 +77,7 @@
 			<div class="add-row">
 				<AppTextInput
 					v-model="newStageName"
-					placeholder="New stage name"
+					placeholder="Stage name"
 					class="add-input"
 					:error="newStageError"
 				/>

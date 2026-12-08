@@ -51,7 +51,7 @@
 							<div class="dd-view-value">{{ doc.expected_close_date || '—' }}</div>
 						</div>
 						<div class="dd-field">
-							<label>Total Value</label>
+							<label>Deal value</label>
 							<div class="dd-view-value dd-value-readout">{{ formattedTotal }}</div>
 						</div>
 					</div>
@@ -103,7 +103,7 @@
 							v-model="form.expected_close_date"
 						/>
 						<div class="dd-field">
-							<label>Total Value</label>
+							<label>Deal value</label>
 							<div class="dd-value-readout">{{ formattedTotal }}</div>
 						</div>
 					</div>
