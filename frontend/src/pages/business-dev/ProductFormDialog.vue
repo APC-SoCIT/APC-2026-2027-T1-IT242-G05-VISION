@@ -99,13 +99,13 @@ const typeOptions = [
 	{ label: 'Support', value: 'Support' },
 ]
 
-const canSave = computed(() => !!form.product_name && !!form.type)
+const canSave = computed(() => !!form.product_name.trim() && !!form.type)
 const showRequired = computed(() => attempted.value && !canSave.value)
 
 function fieldError(field) {
 	if (!attempted.value) return ''
-	if (field === 'product_name' && !form.product_name) return 'Product name is required.'
-	if (field === 'type' && !form.type) return 'Select a product type.'
+	if (field === 'product_name' && !form.product_name.trim()) return ' '
+	if (field === 'type' && !form.type) return ' '
 	return ''
 }
 
