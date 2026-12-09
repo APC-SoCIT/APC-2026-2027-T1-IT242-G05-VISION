@@ -12,7 +12,12 @@
 					<tbody>
 						<tr v-for="field in fields" :key="field.label">
 							<th>{{ field.label }}</th>
-							<td>{{ displayValue(field.value) }}</td>
+							<td>
+							<template v-if="isColor(field)">
+								<span class="color-dot" :style="{ background: field.value }"></span>
+							</template>
+							<template v-else>{{ showValue(field) }}</template>
+						</td>
 						</tr>
 					</tbody>
 				</table>
@@ -47,6 +52,12 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue'])
 const errorMessage = 'Unable to load records. Please try again.'
+const isColor = (field) =>
+	typeof field.value === 'string' && /^(var\(--color-|#[0-9a-f]{3,8}$)/i.test(field.value.trim())
+const showValue = (field) => {
+	if (field.fieldtype === 'Check') return Number(field.value) ? 'Yes' : 'No'
+	return displayValue(field.value)
+}
 
 const show = computed({
 	get: () => props.modelValue,
@@ -110,6 +121,14 @@ watch(
 }
 .detail-table td {
 	color: var(--color-gray-900);
+}
+.color-dot {
+	display: inline-block;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	border: 1px solid var(--color-gray-200);
+	vertical-align: middle;
 }
 .detail-actions {
 	display: flex;
