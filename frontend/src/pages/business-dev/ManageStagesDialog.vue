@@ -101,7 +101,7 @@
 					@click="addStage"
 				>
 					<template #prefix><PlusIcon aria-hidden="true" /></template>
-					Add
+					Add Stage
 				</AppButton>
 				<textarea v-model="newStageDesc" class="desc-input" rows="2" placeholder="Description (optional)" aria-label="New stage description"></textarea>
 			</div>
