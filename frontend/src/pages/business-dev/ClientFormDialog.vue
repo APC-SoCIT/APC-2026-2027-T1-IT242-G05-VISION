@@ -127,13 +127,12 @@ const form = reactive({
 	territory: '',
 })
 
-const canSave = computed(() => isEdit.value || !!form.client_name.trim())
+const canSave = computed(() => !!form.client_name.trim())
 const showRequired = computed(() => attempted.value && !canSave.value)
 
 function fieldError(field) {
-	if (isEdit.value || !attempted.value) return ''
-	if (field === 'client_name' && !form.client_name.trim())
-		return 'Please complete all required client details.'
+	if (!attempted.value) return ''
+	if (field === 'client_name' && !form.client_name.trim()) return ' '
 	return ''
 }
 
