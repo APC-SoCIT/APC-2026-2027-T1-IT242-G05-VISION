@@ -195,7 +195,7 @@ function confirmDelete() {
 					<template #prefix>
 						<PlusIcon class="btn-icon" aria-hidden="true" />
 					</template>
-					Add User
+					Create User
 				</AppButton>
 			</template>
 		</PageHeader>
@@ -254,7 +254,7 @@ function confirmDelete() {
 						<template #prefix>
 							<PlusIcon class="btn-icon" aria-hidden="true" />
 						</template>
-						Add User
+						Create User
 					</AppButton>
 				</template>
 			</EmptyState>
@@ -321,7 +321,7 @@ function confirmDelete() {
 							<td @click.stop>
 								<div class="row-actions">
 									<AppButton variant="ghost" size="sm" @click="openEdit(user)">
-										Edit
+										Edit User
 									</AppButton>
 									<AppButton
 										variant="ghost"
@@ -376,7 +376,7 @@ function confirmDelete() {
 					</div>
 					<div class="row-actions" @click.stop>
 						<AppButton variant="ghost" size="sm" @click="openEdit(user)">
-							Edit
+							Edit User
 						</AppButton>
 						<AppButton
 							variant="ghost"
