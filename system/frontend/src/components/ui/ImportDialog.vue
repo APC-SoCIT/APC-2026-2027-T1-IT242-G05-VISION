@@ -130,11 +130,11 @@ async function submit() {
 			file_content: file.value ? await readFile(file.value) : null,
 		}
 		const values = isData.value
-			? await call('vision_system.shared.ai_imports.extract_record_fields', {
+			? await call('my_custom_app.shared.ai_imports.extract_record_fields', {
 					kind: props.kind,
 					...payload,
 			  })
-			: await call('vision_system.shared.ai_imports.extract_expense_fields', payload)
+			: await call('my_custom_app.shared.ai_imports.extract_expense_fields', payload)
 		if (!values || !Object.keys(values).length) {
 			error.value = isData.value
 				? 'No details could be found in the data.'

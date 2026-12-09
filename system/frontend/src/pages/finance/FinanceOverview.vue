@@ -11,6 +11,7 @@ import DashboardRecords from '@/components/ui/DashboardRecords.vue'
 import DashboardRecordDetailDialog from '@/components/ui/DashboardRecordDetailDialog.vue'
 import MetricIndicator from '@/components/ui/MetricIndicator.vue'
 import { ragLevel, ruleText } from '@/utils/metrics'
+import { formatDateTime } from '@/utils/format'
 import XIcon from '~icons/lucide/x'
 
 const initialRange = yearRange()
@@ -21,6 +22,19 @@ function setRange(r) {
 	fromInput.value = r.from
 	toInput.value = r.to
 }
+function todayInput() {
+	const now = new Date()
+	return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+}
+function isValidDateInput(value) {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false
+	const [year, month, day] = value.split('-').map(Number)
+	const date = new Date(year, month - 1, day)
+	return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
+}
+
+const asOfInput = ref(todayInput())
+const asOfError = ref('')
 
 function useReport(name, filters = {}) {
 	return createResource({
@@ -35,7 +49,11 @@ const rowsOf = (res) => (res.data?.result ?? []).map(cells)
 
 const revenue = useReport('Revenue per Client', range())
 const totalRevenueByPeriod = useReport('Total Revenue by Period', range())
-const aging = useReport('Accounts Receivable Aging')
+const aging = createResource({
+	url: 'my_custom_app.shared.dashboard.get_accounts_receivable',
+	params: { as_of: asOfInput.value },
+	auto: true,
+})
 const burn = useReport('Net Burn Rate', range())
 const profit = useReport('Project Profitability', range())
 const expenseRep = useReport('Expense by Category', range())
@@ -115,6 +133,15 @@ watch([fromInput, toInput], () => {
 		res.reload()
 	}
 })
+watch(asOfInput, (value) => {
+	if (!isValidDateInput(value)) {
+		asOfError.value = 'Enter a valid as-of date.'
+		return
+	}
+	asOfError.value = ''
+	aging.update({ params: { as_of: value } })
+	aging.reload()
+})
 
 const recordsErrorMessage = 'Unable to load records. Please try again.'
 const selectedClient = ref('')
@@ -127,7 +154,7 @@ const recordFilters = computed(() => ({
 	client: selectedClient.value,
 }))
 const recordsCall = createResource({
-	url: 'vision_system.shared.dashboard.finance_records_and_metrics',
+	url: 'my_custom_app.shared.dashboard.finance_records_and_metrics',
 	params: recordFilters.value,
 	auto: true,
 })
@@ -139,7 +166,7 @@ watch(
 	() => recordsCall.error,
 	(error) => {
 		if (error) {
-			call('vision_system.shared.dashboard.log_dashboard_error', {
+			call('my_custom_app.shared.dashboard.log_dashboard_error', {
 				source: 'finance',
 				message: error.message || String(error),
 			}).catch(() => {})
@@ -187,11 +214,36 @@ const periodRevenueLevel = computed(() =>
 	})
 )
 
-const agingRows = computed(() => rowsOf(aging)) // [invoice, client, amount, due_date, status, days_overdue]
-const totalOutstanding = computed(() => agingRows.value.reduce((s, r) => s + Number(r[2] || 0), 0))
+const agingRows = computed(() =>
+	(aging.data?.rows || []).map((r) => [
+		r.invoice,
+		r.client,
+		r.amount,
+		r.due_date,
+		r.status,
+		r.days_overdue,
+		r.bucket,
+	])
+)
+const totalOutstanding = computed(() => Number(aging.data?.total_outstanding || 0))
+const asOfLabel = computed(() => formatDateTime(asOfInput.value))
 
 const burnRows = computed(() => rowsOf(burn)) // [month, revenue, expenses, net_burn]
 const latestBurn = computed(() => burnRows.value[burnRows.value.length - 1])
+const monthIndex = (month) => {
+	const [year, monthNumber] = String(month || '')
+		.split('-')
+		.map(Number)
+	return year && monthNumber ? year * 12 + monthNumber - 1 : null
+}
+const burnMonthCount = computed(() => {
+	const rows = burnRows.value
+	if (!rows.length) return 0
+	const first = monthIndex(rows[0][0])
+	const last = monthIndex(rows[rows.length - 1][0])
+	if (first == null || last == null) return rows.length
+	return Math.max(rows.length, last - first + 1)
+})
 const maxBurnAbs = computed(() =>
 	Math.max(
 		1,
@@ -209,33 +261,21 @@ const margin = (r) => {
 }
 
 // ---------- A/R aging buckets ----------
-const BUCKETS = [
-	{ key: 'current', label: 'Current', color: 'var(--color-emerald-500)', test: (d) => d <= 0 },
-	{
-		key: 'b1',
-		label: '1-30 days',
-		color: 'var(--brand-400)',
-		test: (d) => d >= 1 && d <= 30,
-	},
-	{
-		key: 'b2',
-		label: '31-60 days',
-		color: 'var(--brand-500)',
-		test: (d) => d >= 31 && d <= 60,
-	},
-	{
-		key: 'b3',
-		label: '61-90 days',
-		color: 'var(--color-red-500)',
-		test: (d) => d >= 61 && d <= 90,
-	},
-	{ key: 'b4', label: '90+ days', color: 'var(--color-red-800)', test: (d) => d > 90 },
-]
+const BUCKET_COLORS = {
+	Current: 'var(--color-emerald-500)',
+	'1-30': 'var(--brand-400)',
+	'31-60': 'var(--brand-500)',
+	'61-90': 'var(--color-red-500)',
+	'90+': 'var(--color-red-800)',
+}
 const agingBuckets = computed(() =>
-	BUCKETS.map((b) => {
-		const rows = agingRows.value.filter((r) => b.test(Number(r[5]) || 0))
-		return { ...b, rows, total: rows.reduce((t, r) => t + Number(r[2] || 0), 0) }
-	})
+	(aging.data?.buckets || []).map((b) => ({
+		key: b.bucket,
+		label: b.bucket,
+		color: BUCKET_COLORS[b.bucket] || 'var(--brand-400)',
+		rows: agingRows.value.filter((r) => r[6] === b.bucket),
+		total: Number(b.total || 0),
+	}))
 )
 function donutSegments(items, r = 40) {
 	const C = 2 * Math.PI * r
@@ -312,7 +352,9 @@ const profitLevel = computed(() =>
 	ragLevel(
 		'projectProfitabilityMargin',
 		companyTotal.value
-			? (Number(companyTotal.value[4] || 0) / Math.max(1, Number(companyTotal.value[2] || 0))) * 100
+			? (Number(companyTotal.value[4] || 0) /
+					Math.max(1, Number(companyTotal.value[2] || 0))) *
+					100
 			: null,
 		{ error: Boolean(profit.error && !profit.data), empty: !companyTotal.value }
 	)
@@ -338,7 +380,7 @@ const burnNote = computed(() => {
 	const when = burnSyncedAt.value ? burnSyncedAt.value.toLocaleString('en-PH') : '—'
 	return (
 		'Net burn = expenses minus revenue per month. Covers ' +
-		rows.length +
+		burnMonthCount.value +
 		' month(s), ' +
 		rows[0][0] +
 		' to ' +
@@ -366,23 +408,32 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 					<button type="button" @click="setRange(quarterRange(0))">This quarter</button>
 					<button type="button" @click="setRange(quarterRange(-1))">Last quarter</button>
 					<button type="button" @click="setRange(yearRange())">This year</button>
-				</div>
-				<div class="record-filters">
-					<select v-model="selectedRecordType" aria-label="Filter by record type">
-						<option value="all">All record types</option>
-						<option value="invoices">Invoices</option>
-						<option value="payments">Client Payments</option>
-						<option value="expenses">Expenses</option>
-					</select>
+					<span class="as-of-label">A/R as of</span>
 					<input
-						v-model="selectedClient"
-						type="search"
-						placeholder="Filter by client..."
-						aria-label="Filter by client"
+						type="date"
+						v-model="asOfInput"
+						aria-label="Accounts receivable as of date"
 					/>
+					<span v-if="asOfError" class="as-of-error">{{ asOfError }}</span>
 				</div>
 			</template>
 		</PageHeader>
+
+		<div class="record-filters record-filters--standalone">
+			<label class="record-filter">
+				<span>Record type</span>
+				<select v-model="selectedRecordType" aria-label="Filter by record type">
+					<option value="all">All record types</option>
+					<option value="invoices">Invoices</option>
+					<option value="payments">Client Payments</option>
+					<option value="expenses">Expenses</option>
+				</select>
+			</label>
+			<label class="record-filter">
+				<span>Client</span>
+				<input v-model="selectedClient" type="search" placeholder="Filter by client..." aria-label="Filter by client" />
+			</label>
+		</div>
 
 		<div class="tiles">
 			<div class="tile">
@@ -408,13 +459,16 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 			</div>
 			<div class="tile">
 				<template v-if="aging.loading && !aging.data">
-					<div class="label">OUTSTANDING (A/R)</div>
+					<div class="label">OUTSTANDING (A/R) AS OF {{ asOfLabel }}</div>
 					<AppSkeleton variant="text" :rows="2" />
 				</template>
 				<template v-else-if="aging.error && !aging.data">
 					<div class="label indicator-row">
-						OUTSTANDING (A/R)
-						<MetricIndicator :level="agingLevel" :rule="ruleText('accountsReceivableAging')" />
+						OUTSTANDING (A/R) AS OF {{ asOfLabel }}
+						<MetricIndicator
+							:level="agingLevel"
+							:rule="ruleText('accountsReceivableAging')"
+						/>
 					</div>
 					<div class="value">—</div>
 					<div class="sub sub--error">
@@ -426,8 +480,11 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 				</template>
 				<template v-else>
 					<div class="label indicator-row">
-						OUTSTANDING (A/R)
-						<MetricIndicator :level="agingLevel" :rule="ruleText('accountsReceivableAging')" />
+						OUTSTANDING (A/R) AS OF {{ asOfLabel }}
+						<MetricIndicator
+							:level="agingLevel"
+							:rule="ruleText('accountsReceivableAging')"
+						/>
 					</div>
 					<div class="value">{{ peso(totalOutstanding) }}</div>
 					<div class="sub">{{ agingRows.length }} unpaid invoices</div>
@@ -473,7 +530,10 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 				<template v-else-if="profit.error && !profit.data">
 					<div class="label indicator-row">
 						NET PROFIT
-						<MetricIndicator :level="profitLevel" :rule="ruleText('projectProfitabilityMargin')" />
+						<MetricIndicator
+							:level="profitLevel"
+							:rule="ruleText('projectProfitabilityMargin')"
+						/>
 					</div>
 					<div class="value">—</div>
 					<div class="sub sub--error">
@@ -486,7 +546,10 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 				<template v-else>
 					<div class="label indicator-row">
 						NET PROFIT
-						<MetricIndicator :level="profitLevel" :rule="ruleText('projectProfitabilityMargin')" />
+						<MetricIndicator
+							:level="profitLevel"
+							:rule="ruleText('projectProfitabilityMargin')"
+						/>
 					</div>
 					<div class="value" :class="{ loss: profitNet < 0 }">{{ peso(profitNet) }}</div>
 					<div class="sub">{{ profitMargin }} margin</div>
@@ -561,7 +624,10 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 		<div class="card">
 			<div class="indicator-row">
 				<div class="card-label">Total Revenue by Period</div>
-				<MetricIndicator :level="periodRevenueLevel" :rule="ruleText('totalRevenueByPeriod')" />
+				<MetricIndicator
+					:level="periodRevenueLevel"
+					:rule="ruleText('totalRevenueByPeriod')"
+				/>
 			</div>
 			<div class="muted note">Paid invoices only, summed by issue month.</div>
 			<ErrorState
@@ -580,7 +646,10 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 				<div v-for="r in periodRevenueRows" :key="r[0]" class="bar-row">
 					<div class="bar-label">{{ r[0] }}</div>
 					<div class="bar-track">
-						<div class="bar-fill" :style="{ width: width(r[1], maxPeriodRevenue) }"></div>
+						<div
+							class="bar-fill"
+							:style="{ width: width(r[1], maxPeriodRevenue) }"
+						></div>
 					</div>
 					<div class="bar-value">{{ peso(r[1]) }}</div>
 				</div>
@@ -590,7 +659,10 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 		<div class="card profit-card">
 			<div class="indicator-row">
 				<div class="card-label">Project Profitability (paid revenue minus expenses)</div>
-				<MetricIndicator :level="profitLevel" :rule="ruleText('projectProfitabilityMargin')" />
+				<MetricIndicator
+					:level="profitLevel"
+					:rule="ruleText('projectProfitabilityMargin')"
+				/>
 			</div>
 			<ErrorState
 				v-if="profit.error"
@@ -713,7 +785,7 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 			<EmptyState
 				v-else-if="!agingRows.length"
 				title="Nothing outstanding"
-				description="No invoices with an outstanding balance in this date range."
+				:description="`No invoices with an outstanding balance as of ${asOfLabel}.`"
 			/>
 			<template v-else>
 				<div class="aging-top">
@@ -759,7 +831,7 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 					<table>
 						<thead>
 							<tr>
-								<th colspan="5" :style="{ color: b.color }">
+								<th colspan="6" :style="{ color: b.color }">
 									{{ b.label }} · {{ peso(b.total) }}
 								</th>
 							</tr>
@@ -768,6 +840,7 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 								<th>Client</th>
 								<th>Outstanding</th>
 								<th>Due Date</th>
+								<th>Days Overdue</th>
 								<th>Status</th>
 							</tr>
 						</thead>
@@ -776,8 +849,9 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 								<td>{{ r[0] }}</td>
 								<td>{{ r[1] }}</td>
 								<td>{{ peso(r[2]) }}</td>
-								<td>{{ r[3] }}</td>
+								<td>{{ formatDateTime(r[3]) }}</td>
 								<td :class="{ stale: Number(r[5]) > 0 }">{{ dueLabel(r[5]) }}</td>
+								<td>{{ r[4] || '—' }}</td>
 							</tr>
 						</tbody>
 					</table>
@@ -918,6 +992,15 @@ const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 .period-picker .to {
 	font-size: var(--fs-xs);
 	color: var(--color-gray-600);
+}
+.period-picker .as-of-label {
+	font-size: var(--fs-xs);
+	color: var(--color-gray-600);
+	margin-left: var(--space-2);
+}
+.period-picker .as-of-error {
+	font-size: var(--fs-xs);
+	color: var(--color-red-600);
 }
 .tiles {
 	display: grid;
@@ -1185,6 +1268,20 @@ tr.drill-total td {
 	align-items: center;
 	gap: var(--space-2);
 	flex-wrap: wrap;
+}
+.record-filters--standalone {
+	margin-bottom: var(--space-4);
+}
+.record-filter {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	font-size: var(--fs-xs);
+	color: var(--color-gray-600);
+	font-weight: 500;
+}
+.record-filter > span {
+	white-space: nowrap;
 }
 .record-filters select,
 .record-filters input,

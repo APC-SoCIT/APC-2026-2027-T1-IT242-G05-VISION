@@ -13,6 +13,7 @@
 					</div>
 					<div class="cd-header-actions">
 						<select
+							v-if="canDirectStatusEdit"
 							:value="doc.status"
 							class="status-select"
 							:class="statusClass(doc.status)"
@@ -20,9 +21,30 @@
 						>
 							<option v-for="s in statusOptions" :key="s" :value="s">{{ s }}</option>
 						</select>
-						<AppButton v-if="!editing" variant="outline" size="sm" @click="startEdit"
-							>Edit</AppButton
+						<span v-else class="status-select" :class="statusClass(doc.status)">{{
+							doc.status
+						}}</span>
+						<AppButton
+							v-if="canFinalize && !editing"
+							variant="solid"
+							theme="gray"
+							size="sm"
+							:loading="finalizing"
+							@click="showFinalizeConfirm = true"
+							>Finalize Contract</AppButton
 						>
+						<AppButton
+							v-if="doc.status === 'Draft' && !editing"
+							variant="outline"
+							theme="red"
+							size="sm"
+							:loading="deleting"
+							@click="showDeleteConfirm = true"
+							>Delete Draft</AppButton
+						>
+						<AppButton v-if="!editing" variant="outline" size="sm" @click="startEdit">
+							{{ isFinalizedLike ? 'Edit Finalized Contract' : 'Edit' }}
+						</AppButton>
 					</div>
 				</div>
 
@@ -52,6 +74,54 @@
 				</div>
 
 				<div class="dd-section">
+					<div class="section-label">Payment Summary</div>
+					<div class="summary-grid">
+						<div class="summary-item">
+							<span class="summary-label">Contract value</span>
+							<span class="summary-value">{{ peso(contractValue) }}</span>
+						</div>
+						<div class="summary-item">
+							<span class="summary-label"
+								>{{ firstMilestoneName }} ({{
+									percentDisplay(downPaymentPercent)
+								}}%)</span
+							>
+							<span class="summary-value">{{ peso(downPaymentAmount) }}</span>
+						</div>
+						<div class="summary-item">
+							<span class="summary-label">Remaining balance</span>
+							<span class="summary-value">{{ peso(remainingBalance) }}</span>
+						</div>
+						<div class="summary-item">
+							<span class="summary-label">Milestones total</span>
+							<span class="summary-value">
+								{{ peso(viewTotal) }}
+								<span :class="{ bad: !viewPercentMatches }"
+									>({{ percentDisplay(viewPercentTotal) }}%)</span
+								>
+							</span>
+						</div>
+					</div>
+					<div v-if="doc.payment_milestones?.length" class="split-list">
+						<span
+							v-for="(m, i) in doc.payment_milestones"
+							:key="m.name || i"
+							class="split-chip"
+						>
+							{{ m.milestone_name }} · {{ percentDisplay(m.payment_percent) }}%
+						</span>
+					</div>
+					<div v-if="hasAmountMismatch" class="warn amount-warn" role="alert">
+						<AlertCircleIcon class="warn-icon" aria-hidden="true" />
+						<span>
+							Stored milestone amounts for {{ doc.name }} total {{ peso(viewTotal) }},
+							but the linked deal value is {{ peso(dealVal) }}. Amounts were preserved
+							and not recalculated.
+						</span>
+					</div>
+				</div>
+
+				<div class="dd-section">
 					<div class="section-label">Payment Milestones</div>
 					<div v-if="!editing">
 						<div class="table-scroll">
@@ -59,6 +129,8 @@
 								<thead>
 									<tr>
 										<th>Milestone</th>
+										<th>Condition</th>
+										<th>Percent</th>
 										<th>Amount</th>
 										<th>Paid</th>
 										<th>Invoice</th>
@@ -67,6 +139,8 @@
 								<tbody>
 									<tr v-for="(m, i) in doc.payment_milestones" :key="i">
 										<td>{{ m.milestone_name }}</td>
+										<td>{{ m.payment_condition || '—' }}</td>
+										<td>{{ percentDisplay(m.payment_percent) }}%</td>
 										<td>{{ peso(m.amount) }}</td>
 										<td>{{ m.is_paid ? 'Yes' : 'No' }}</td>
 										<td>
@@ -85,14 +159,22 @@
 								</tbody>
 							</table>
 						</div>
-						<div class="deal-total">Milestones total: {{ peso(viewTotal) }}</div>
-						<div v-if="viewMismatch" class="warn">
+						<div class="deal-total">
+							<span>Milestones total: {{ peso(viewTotal) }}</span>
+							<span :class="{ bad: !viewPercentMatches }"
+								>{{ percentDisplay(viewPercentTotal) }}%</span
+							>
+						</div>
+						<div v-if="!viewPercentMatches" class="warn">
 							<AlertCircleIcon class="warn-icon" aria-hidden="true" />
-							Does not match the deal value of {{ peso(dealVal) }} (difference
-							{{ peso(Math.abs(viewTotal - dealVal)) }}). Click Edit to correct it.
+							Payment split must total 100%.
 						</div>
 					</div>
 					<div v-else class="milestone-rows">
+						<div v-if="editAttempted && milestoneMissing" class="warn" role="alert">
+							<AlertCircleIcon class="warn-icon" aria-hidden="true" />
+							Please complete the milestone details.
+						</div>
 						<div
 							v-for="(m, i) in form.payment_milestones"
 							:key="i"
@@ -101,13 +183,42 @@
 							<AppTextInput
 								v-model="m.milestone_name"
 								placeholder="Milestone name"
-								class="ms-name"
+								:error="
+									editAttempted && !String(m.milestone_name || '').trim()
+										? 'Required'
+										: ''
+								"
 							/>
 							<AppTextInput
-								v-model.number="m.amount"
+								v-model="m.payment_condition"
+								placeholder="Payment condition"
+								:error="
+									editAttempted && !String(m.payment_condition || '').trim()
+										? 'Required'
+										: ''
+								"
+							/>
+							<AppTextInput
+								:model-value="m.payment_percent"
 								type="number"
+								step="0.000001"
+								min="0"
+								max="100"
+								placeholder="Percent"
+								:error="
+									editAttempted && !(Number(m.payment_percent) > 0)
+										? 'Required'
+										: ''
+								"
+								@update:model-value="onPercentInput(m, $event)"
+							/>
+							<AppTextInput
+								:model-value="m.amount"
+								type="number"
+								step="0.01"
+								min="0"
 								placeholder="Amount"
-								class="ms-amount"
+								@update:model-value="onAmountInput(m, $event)"
 							/>
 							<label class="paid-check"
 								><input type="checkbox" v-model="m.is_paid" /> Paid</label
@@ -124,22 +235,20 @@
 							variant="outline"
 							size="sm"
 							class="add-row"
-							@click="
-								form.payment_milestones.push({
-									milestone_name: '',
-									amount: 0,
-									is_paid: 0,
-								})
-							"
+							@click="addMilestone()"
 						>
 							<template #prefix><PlusIcon aria-hidden="true" /></template>
 							Add milestone
 						</AppButton>
-						<div class="deal-total">Total: {{ peso(editTotal) }}</div>
-						<div v-if="editMismatch" class="warn">
+						<div class="deal-total">
+							<span>Total: {{ peso(editTotal) }}</span>
+							<span :class="{ bad: !editPercentMatches }"
+								>{{ percentDisplay(editPercentTotal) }}%</span
+							>
+						</div>
+						<div v-if="!editPercentMatches" class="warn">
 							<AlertCircleIcon class="warn-icon" aria-hidden="true" />
-							Deal value is {{ peso(dealVal) }}; milestones are off by
-							{{ peso(Math.abs(editTotal - dealVal)) }}.
+							Payment split must total 100%.
 						</div>
 					</div>
 				</div>
@@ -150,10 +259,11 @@
 						<span>Start: {{ doc.start_date || '—' }}</span>
 						<span>End: {{ doc.end_date || '—' }}</span>
 					</div>
-					<div v-else class="dates-row">
+					<div v-else-if="!isFinalizedLike" class="dates-row">
 						<AppTextInput label="Start Date" type="date" v-model="form.start_date" />
 						<AppTextInput label="End Date" type="date" v-model="form.end_date" />
 					</div>
+					<div v-else class="hint">Dates cannot be changed on a finalized contract.</div>
 				</div>
 
 				<div class="dd-section">
@@ -167,6 +277,13 @@
 						</div>
 					</div>
 					<div v-else class="milestone-rows">
+						<AppTextInput
+							v-if="isFinalizedLike"
+							label="Payment terms (days)"
+							type="number"
+							min="0"
+							v-model="form.payment_terms_days"
+						/>
 						<div class="field">
 							<label>Terms and conditions</label>
 							<textarea
@@ -229,6 +346,22 @@
 			</div>
 		</template>
 	</Dialog>
+	<AppConfirmDialog
+		v-model="showFinalizeConfirm"
+		title="Finalize Contract"
+		message="Finalize this contract?"
+		confirm-label="Finalize Contract"
+		:loading="finalizing"
+		@confirm="finalizeContract"
+	/>
+	<AppConfirmDialog
+		v-model="showDeleteConfirm"
+		title="Delete Draft Contract"
+		message="Delete this draft contract? This cannot be undone."
+		confirm-label="Delete Draft"
+		:loading="deleting"
+		@confirm="deleteDraft"
+	/>
 	<FinanceFormDialog
 		v-if="canInvoice"
 		v-model="showInvoice"
@@ -245,17 +378,20 @@ import FinanceFormDialog from '@/components/FinanceFormDialog.vue'
 import AppSkeleton from '@/components/ui/AppSkeleton.vue'
 import AppTextInput from '@/components/ui/AppTextInput.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 import RecordHistoryPanel from '@/components/ui/RecordHistoryPanel.vue'
 import ChevronDownIcon from '~icons/lucide/chevron-down'
 import PlusIcon from '~icons/lucide/plus'
 import XIcon from '~icons/lucide/x'
 import AlertCircleIcon from '~icons/lucide/alert-circle'
+import { useToast } from '@/composables/useToast'
 
 const props = defineProps({
 	modelValue: Boolean,
 	contractName: String,
 })
 const emit = defineEmits(['update:modelValue', 'updated'])
+const { showToast } = useToast()
 
 const show = ref(props.modelValue)
 watch(
@@ -271,8 +407,13 @@ const loading = ref(false)
 const doc = ref(null)
 const dealInfo = ref(null)
 const editing = ref(false)
+const editAttempted = ref(false)
 const saving = ref(false)
 const historyRefreshKey = ref(0)
+const showFinalizeConfirm = ref(false)
+const finalizing = ref(false)
+const showDeleteConfirm = ref(false)
+const deleting = ref(false)
 const form = reactive({
 	start_date: '',
 	end_date: '',
@@ -281,17 +422,38 @@ const form = reactive({
 	payment_milestones: [],
 })
 
-const statusOptions = ['Draft', 'Under Negotiation', 'Finalized', 'Sent to Finance']
+const statusOptions = ['Draft', 'Under Negotiation', 'Sent to Finance']
 
 const canInvoice = ref(false)
 const invoices = ref([])
 const showInvoice = ref(false)
 const invoicePrefill = ref(null)
 
+function round2(n) {
+	return Math.round((Number(n) || 0) * 100) / 100
+}
+function round6(n) {
+	return Math.round((Number(n) || 0) * 1000000) / 1000000
+}
+function toNumber(value) {
+	const n = Number(String(value ?? '').replace(/[₱,\s]/g, ''))
+	return Number.isFinite(n) ? n : 0
+}
+function percentDisplay(n) {
+	return Number(n || 0).toLocaleString('en-PH', {
+		maximumFractionDigits: 2,
+		minimumFractionDigits: 0,
+	})
+}
+
+const isFinalizedLike = computed(() => ['Finalized', 'Sent to Finance'].includes(doc.value?.status))
+const canFinalize = computed(() => doc.value?.status === 'Draft')
+const canDirectStatusEdit = computed(() => !isFinalizedLike.value)
+
 async function loadInvoices() {
 	try {
 		canInvoice.value =
-			(await call('vision_system.shared.api.can_create', { doctype: 'Invoice' })) === true
+			(await call('my_custom_app.shared.api.can_create', { doctype: 'Invoice' })) === true
 		invoices.value =
 			(await call('frappe.client.get_list', {
 				doctype: 'Invoice',
@@ -353,48 +515,184 @@ function startEdit() {
 	form.payment_terms_days = doc.value.payment_terms_days ?? 30
 	form.terms_and_conditions = doc.value.terms_and_conditions || ''
 	form.payment_milestones = (doc.value.payment_milestones || []).map((m) => ({
-		milestone_name: m.milestone_name,
-		amount: m.amount,
-		is_paid: m.is_paid,
+		milestone_name: m.milestone_name || '',
+		payment_condition: m.payment_condition || '',
+		payment_percent: Number(m.payment_percent) || 0,
+		amount: Number(m.amount) || 0,
+		is_paid: m.is_paid ? 1 : 0,
 	}))
+	editAttempted.value = false
 	editing.value = true
 }
 
 function cancelEdit() {
 	editing.value = false
+	editAttempted.value = false
 }
 
+function onPercentInput(m, value) {
+	const percent = Math.max(0, toNumber(value))
+	m.payment_percent = round6(percent)
+	if (!preservesStoredAmounts.value && dealVal.value > 0) {
+		m.amount = round2((dealVal.value * percent) / 100)
+	}
+}
+function onAmountInput(m, value) {
+	const amount = Math.max(0, toNumber(value))
+	m.amount = round2(amount)
+	if (!preservesStoredAmounts.value && dealVal.value > 0) {
+		m.payment_percent = round6((amount / dealVal.value) * 100)
+	}
+}
+function addMilestone() {
+	form.payment_milestones.push({
+		milestone_name: '',
+		payment_condition: '',
+		payment_percent: 0,
+		amount: 0,
+		is_paid: 0,
+	})
+}
+const contractValue = computed(() => Number(doc.value?.value) || 0)
 const viewTotal = computed(() =>
 	(doc.value?.payment_milestones || []).reduce((s, m) => s + (Number(m.amount) || 0), 0)
 )
+const viewPercentTotal = computed(() =>
+	round6(
+		(doc.value?.payment_milestones || []).reduce(
+			(s, m) => s + (Number(m.payment_percent) || 0),
+			0
+		)
+	)
+)
+const viewPercentMatches = computed(() => Math.abs(viewPercentTotal.value - 100) < 0.01)
 const dealVal = computed(() => Number(dealInfo.value?.value) || 0)
-const viewMismatch = computed(
+const hasAmountMismatch = computed(
 	() => dealVal.value > 0 && Math.abs(viewTotal.value - dealVal.value) >= 0.01
 )
-const editMismatch = computed(
-	() => dealVal.value > 0 && Math.abs(editTotal.value - dealVal.value) >= 0.01
-)
+const preservesStoredAmounts = computed(() => isFinalizedLike.value || hasAmountMismatch.value)
 const editTotal = computed(() =>
 	form.payment_milestones.reduce((s, m) => s + (Number(m.amount) || 0), 0)
 )
+const editPercentTotal = computed(() =>
+	round6(form.payment_milestones.reduce((s, m) => s + (Number(m.payment_percent) || 0), 0))
+)
+const editPercentMatches = computed(() => Math.abs(editPercentTotal.value - 100) < 0.01)
+const milestoneMissing = computed(
+	() =>
+		form.payment_milestones.length === 0 ||
+		form.payment_milestones.some(
+			(m) =>
+				!String(m.milestone_name || '').trim() ||
+				!String(m.payment_condition || '').trim() ||
+				!(Number(m.payment_percent) > 0)
+		)
+)
+
+const firstMilestone = computed(
+	() =>
+		(doc.value?.payment_milestones || [])[0] || {
+			milestone_name: 'Down Payment',
+			amount: 0,
+			payment_percent: 0,
+		}
+)
+const firstMilestoneName = computed(() => firstMilestone.value.milestone_name || 'Down Payment')
+const downPaymentAmount = computed(() => Number(firstMilestone.value.amount) || 0)
+const downPaymentPercent = computed(() => Number(firstMilestone.value.payment_percent) || 0)
+const remainingBalance = computed(() =>
+	round2(Math.max(0, contractValue.value - downPaymentAmount.value))
+)
+
+async function reloadContract() {
+	doc.value = await call('frappe.client.get', {
+		doctype: 'Service Contract',
+		name: props.contractName,
+	})
+	historyRefreshKey.value += 1
+}
+
+function buildMilestonePayload() {
+	return form.payment_milestones.map((m) => ({
+		milestone_name: String(m.milestone_name || '').trim(),
+		payment_condition: String(m.payment_condition || '').trim(),
+		payment_percent: round6(toNumber(m.payment_percent)),
+		amount: round2(toNumber(m.amount)),
+		is_paid: m.is_paid ? 1 : 0,
+	}))
+}
 
 async function saveChanges() {
+	editAttempted.value = true
+	if (milestoneMissing.value || !editPercentMatches.value) return
 	saving.value = true
 	try {
-		const updatedDoc = {
-			...doc.value,
-			start_date: form.start_date || null,
-			end_date: form.end_date || null,
-			terms_and_conditions: form.terms_and_conditions || '',
-			payment_milestones: form.payment_milestones,
+		const payload = buildMilestonePayload()
+		if (isFinalizedLike.value) {
+			await call(
+				'my_custom_app.business_development.doctype.service_contract.service_contract.edit_finalized_contract',
+				{
+					name: props.contractName,
+					payment_milestones: payload,
+					payment_terms_days: Number(form.payment_terms_days) || 0,
+					terms_and_conditions: form.terms_and_conditions || '',
+				}
+			)
+			showToast('Finalized Contract Updated')
+		} else {
+			const updatedDoc = {
+				...doc.value,
+				start_date: form.start_date || null,
+				end_date: form.end_date || null,
+				terms_and_conditions: form.terms_and_conditions || '',
+				payment_milestones: payload,
+			}
+			await call('frappe.client.save', { doc: updatedDoc })
 		}
-		const saved = await call('frappe.client.save', { doc: updatedDoc })
-		doc.value = saved
+		await reloadContract()
 		editing.value = false
-		historyRefreshKey.value += 1
+		await loadComments()
 		emit('updated')
+	} catch (e) {
+		showToast(e?.messages?.[0] || e?.message || 'Failed to save changes', 'error')
 	} finally {
 		saving.value = false
+	}
+}
+
+async function finalizeContract() {
+	finalizing.value = true
+	try {
+		await call(
+			'my_custom_app.business_development.doctype.service_contract.service_contract.finalize_contract',
+			{ name: props.contractName }
+		)
+		await reloadContract()
+		showFinalizeConfirm.value = false
+		showToast('Contract Finalized')
+		emit('updated')
+	} catch (e) {
+		showToast(e?.messages?.[0] || e?.message || 'Finalization Failed — Please Retry.', 'error')
+	} finally {
+		finalizing.value = false
+	}
+}
+
+async function deleteDraft() {
+	deleting.value = true
+	try {
+		await call('frappe.client.delete', {
+			doctype: 'Service Contract',
+			name: props.contractName,
+		})
+		showDeleteConfirm.value = false
+		show.value = false
+		showToast('Draft Contract Deleted')
+		emit('updated')
+	} catch (e) {
+		showToast(e?.messages?.[0] || e?.message || 'Failed to delete draft', 'error')
+	} finally {
+		deleting.value = false
 	}
 }
 
@@ -548,6 +846,60 @@ function peso(n) {
 	color: var(--color-gray-900);
 	font-variant-numeric: tabular-nums;
 }
+.summary-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+	gap: var(--space-3);
+}
+.summary-item {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+	padding: var(--space-3);
+	border: 1px solid var(--color-gray-200);
+	border-radius: var(--radius-md);
+	background: var(--color-gray-50);
+}
+.summary-label {
+	font-size: var(--fs-xs);
+	font-weight: 600;
+	color: var(--color-gray-600);
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+}
+.summary-value {
+	font-size: var(--fs-sm);
+	font-weight: 600;
+	color: var(--color-gray-900);
+	font-variant-numeric: tabular-nums;
+}
+.split-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+	margin-top: var(--space-3);
+}
+.split-chip {
+	padding: var(--space-1) var(--space-2);
+	border-radius: var(--radius-full);
+	background: var(--brand-100);
+	color: var(--brand-700);
+	font-size: var(--fs-xs);
+	font-weight: 600;
+}
+.bad {
+	color: var(--color-red-700);
+}
+.hint {
+	font-size: var(--fs-xs);
+	color: var(--color-gray-600);
+}
+.amount-warn {
+	padding: var(--space-2) var(--space-3);
+	border: 1px solid var(--color-red-200);
+	border-radius: var(--radius-sm);
+	background: var(--color-red-50);
+}
 .milestone-rows {
 	display: flex;
 	flex-direction: column;
@@ -555,7 +907,7 @@ function peso(n) {
 }
 .milestone-row {
 	display: grid;
-	grid-template-columns: 1fr 110px 80px 28px;
+	grid-template-columns: minmax(120px, 1fr) minmax(140px, 1.2fr) 90px 120px auto 28px;
 	gap: var(--space-2);
 	align-items: center;
 }
@@ -733,10 +1085,7 @@ function peso(n) {
 }
 @media (max-width: 640px) {
 	.milestone-row {
-		grid-template-columns: 1fr 110px;
-	}
-	.milestone-row .remove-row {
-		justify-self: start;
+		grid-template-columns: 1fr 120px;
 	}
 }
 </style>

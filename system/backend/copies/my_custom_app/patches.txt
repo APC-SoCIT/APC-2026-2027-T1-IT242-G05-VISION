@@ -1,0 +1,28 @@
+[pre_model_sync]
+# Patches added in this section will be executed before doctypes are migrated
+# Read docs to understand patches: https://frappeframework.com/docs/v14/user/en/database-migrations
+my_custom_app.patches.rename_vision_module
+
+[post_model_sync]
+# Patches added in this section will be executed after doctypes are migrated
+
+my_custom_app.patches.update_finance_reports
+my_custom_app.patches.add_total_revenue_by_period_report
+my_custom_app.patches.add_project_profitability
+my_custom_app.patches.seed_finance_data
+my_custom_app.patches.remove_infrastructure_category
+my_custom_app.patches.remove_labor_category
+
+my_custom_app.patches.create_cbo_coo_cfo_roles
+my_custom_app.patches.add_expense_report
+my_custom_app.patches.create_administration_roles
+my_custom_app.patches.update_role_report_permissions
+my_custom_app.patches.remove_system_admin_report_permissions
+my_custom_app.patches.recompute_invoice_payment_totals
+my_custom_app.patches.enable_username_login
+my_custom_app.patches.migrate_client_address_fields
+my_custom_app.patches.fix_project_profitability_report
+my_custom_app.patches.update_accounts_receivable_aging_as_of
+my_custom_app.patches.add_contract_payment_terms_fields
+my_custom_app.patches.update_active_client_reports
+my_custom_app.patches.backfill_project_names

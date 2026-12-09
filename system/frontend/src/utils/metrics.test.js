@@ -47,5 +47,8 @@ test('MVP metric visibility keeps hidden keys but hides them from screens', () =
 
 test('rule text explains the approved colours', () => {
 	assert.equal(ruleText('onTimeDeliveryRate'), 'Green at least 90%, amber at least 70%')
-	assert.equal(ruleText('averageProjectCycleTime'), 'Green at most 30 days, amber at most 60 days')
+	assert.equal(
+		ruleText('averageProjectCycleTime'),
+		'Green at most 30 days, amber at most 60 days'
+	)
 })

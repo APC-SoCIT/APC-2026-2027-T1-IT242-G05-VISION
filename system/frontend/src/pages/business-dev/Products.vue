@@ -1,15 +1,19 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { createListResource } from 'frappe-ui'
+import { createListResource, call } from 'frappe-ui'
 import ProductFormDialog from '@/pages/business-dev/ProductFormDialog.vue'
 import { useToast } from '@/composables/useToast'
 import { session } from '@/data/session'
 import { displayValue, formatDateTime } from '@/utils/format'
+import { useListControls } from '@/utils/useListControls'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import AppSkeleton from '@/components/ui/AppSkeleton.vue'
 import AppSearchInput from '@/components/ui/AppSearchInput.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
+import DashboardRecordDetailDialog from '@/components/ui/DashboardRecordDetailDialog.vue'
+import ListControlsBar from '@/components/ui/ListControlsBar.vue'
 import PlusIcon from '~icons/lucide/plus'
 import SearchIcon from '~icons/lucide/search'
 
@@ -17,7 +21,6 @@ const { showToast } = useToast()
 const canWrite = computed(() => session.canWrite('Product'))
 const showProductDialog = ref(false)
 const editName = ref(null)
-const search = ref('')
 
 const productsResource = createListResource({
 	doctype: 'Product',
@@ -27,14 +30,42 @@ const productsResource = createListResource({
 	auto: true,
 })
 
+const products = computed(() => productsResource.data || [])
+const typeOptions = computed(() => {
+	const values = [...new Set(products.value.map((p) => p.type).filter(Boolean))].sort((a,b)=>a.localeCompare(b))
+	return [{ label: 'All types', value: '' }, ...values.map((v) => ({ label: v, value: v }))]
+})
+const sortOptions = [
+	{ label: 'Name (A-Z)', value: 'product_name|asc' },
+	{ label: 'Name (Z-A)', value: 'product_name|desc' },
+	{ label: 'Type (A-Z)', value: 'type|asc' },
+	{ label: 'Created (newest)', value: 'creation|desc' },
+	{ label: 'Created (oldest)', value: 'creation|asc' },
+]
+const list = useListControls(products, {
+	searchFields: (p) => [p.product_name, p.type, p.description],
+	filterDefs: [{ key: 'type', getValue: (p) => p.type }],
+	initialSortKey: 'product_name',
+	initialSortDir: 'asc',
+	initialPageSize: 10,
+})
+const sortValue = computed({
+	get: () => list.sortKey.value + '|' + list.sortDir.value,
+	set: (value) => {
+		const [key, dir] = String(value).split('|')
+		list.sortKey.value = key
+		list.sortDir.value = dir || 'asc'
+	},
+})
+
 function onProductCreated(doc) {
 	productsResource.reload()
-	showToast(`Product "${doc.product_name}" added`)
+	showToast('Product Saved')
 }
 
 function onProductUpdated(doc) {
 	productsResource.reload()
-	showToast(`Product "${doc.product_name}" updated`)
+	showToast('Product Updated')
 }
 
 function openCreate() {
@@ -47,20 +78,49 @@ function openEdit(product) {
 	showProductDialog.value = true
 }
 
-const filteredProducts = computed(() => {
-	const list = productsResource.data || []
-	if (!search.value.trim()) return list
-	const q = search.value.toLowerCase()
-	return list.filter(
-		(p) =>
-			(p.product_name || '').toLowerCase().includes(q) ||
-			(p.type || '').toLowerCase().includes(q)
-	)
-})
+const showDetail = ref(false)
+const detailRecord = ref(null)
 
-function clearSearch() {
-	search.value = ''
+function openDetail(product) {
+	detailRecord.value = { doctype: 'Product', name: product.name }
+	showDetail.value = true
 }
+
+const showConfirm = ref(false)
+const pendingDelete = ref(null)
+const deleting = ref(false)
+const deleteError = ref('')
+
+function askDelete(product) {
+	pendingDelete.value = product
+	deleteError.value = ''
+	showConfirm.value = true
+}
+
+async function doDelete() {
+	if (!pendingDelete.value) return
+	deleting.value = true
+	try {
+		await call('frappe.client.delete', {
+			doctype: 'Product',
+			name: pendingDelete.value.name,
+		})
+		showConfirm.value = false
+		deleteError.value = ''
+		productsResource.reload()
+		showToast('Product Deleted')
+	} catch (e) {
+		deleteError.value = String(
+			e?.messages?.[0] || e?.message || 'Could not delete product.'
+		).replace(/<[^>]+>/g, '')
+		showConfirm.value = false
+	} finally {
+		deleting.value = false
+		pendingDelete.value = null
+	}
+}
+
+
 </script>
 
 <template>
@@ -74,12 +134,39 @@ function clearSearch() {
 			</template>
 		</PageHeader>
 
-		<AppSearchInput
-			v-model="search"
-			class="page-search"
-			label="Search products"
-			placeholder="Search by name or type..."
-		/>
+		<div class="page-toolbar">
+			<AppSearchInput
+				v-model="list.search.value"
+				class="page-search"
+				label="Search products"
+				placeholder="Search by name or type..."
+			/>
+		</div>
+		<ListControlsBar
+			:sort-value="sortValue"
+			:sort-options="sortOptions"
+			:page-size="list.pageSize.value"
+			:page-size-options="list.pageSizeOptions"
+			:page="list.page.value"
+			:total-pages="list.totalPages.value"
+			:total="list.total.value"
+			:has-active-filters="list.hasActiveFilters.value"
+			@update:sort-value="sortValue = $event"
+			@update:page-size="list.pageSize.value = $event"
+			@update:page="list.page.value = $event"
+			@clear="list.clearFilters()"
+		>
+			<template #filters>
+				<label class="inline-filter">
+					<span>Type</span>
+					<select v-model="list.filters.value.type" class="inline-filter__select" aria-label="Filter by type">
+						<option v-for="opt in typeOptions" :key="opt.value || 'all'" :value="opt.value">{{ opt.label }}</option>
+					</select>
+				</label>
+			</template>
+		</ListControlsBar>
+
+		<div v-if="deleteError" class="delete-error" role="alert">{{ deleteError }}</div>
 
 		<div class="table-wrap">
 			<AppSkeleton
@@ -113,13 +200,13 @@ function clearSearch() {
 				</template>
 			</EmptyState>
 			<EmptyState
-				v-else-if="filteredProducts.length === 0"
+				v-else-if="list.total.value === 0"
 				:icon="SearchIcon"
-				title="No matching products"
-				description="No products match your search. Try a different name or type."
+				title="No records found."
+				description="Try a different search or filter, or clear them to see all products."
 			>
 				<template #action>
-					<button class="btn-secondary" @click="clearSearch">Clear search</button>
+					<button class="btn-secondary" @click="list.clearFilters()">Clear</button>
 				</template>
 			</EmptyState>
 			<div v-else class="table-scroll">
@@ -134,15 +221,23 @@ function clearSearch() {
 						</tr>
 					</thead>
 					<tbody>
-						<tr v-for="p in filteredProducts" :key="p.name">
+						<tr
+							v-for="p in list.paged.value"
+							:key="p.name"
+							class="clickable-row"
+							@click="openDetail(p)"
+						>
 							<td class="strong">{{ p.product_name }}</td>
 							<td>
 								<span class="type-badge">{{ displayValue(p.type) }}</span>
 							</td>
 							<td class="description-cell">{{ displayValue(p.description) }}</td>
 							<td>{{ formatDateTime(p.creation) }}</td>
-							<td v-if="canWrite" class="actions">
+							<td v-if="canWrite" class="actions" @click.stop>
 								<button class="btn-secondary" @click="openEdit(p)">Edit</button>
+								<button class="btn-secondary btn-danger" @click="askDelete(p)">
+									Delete
+								</button>
 							</td>
 						</tr>
 					</tbody>
@@ -156,6 +251,23 @@ function clearSearch() {
 			@created="onProductCreated"
 			@updated="onProductUpdated"
 		/>
+		<AppConfirmDialog
+			v-model="showConfirm"
+			title="Delete Product"
+			:message="
+				pendingDelete
+					? 'Delete product ' +
+					  (pendingDelete.product_name || pendingDelete.name) +
+					  '? This cannot be undone.'
+					: ''
+			"
+			confirm-label="Delete"
+			destructive
+			:loading="deleting"
+			@confirm="doDelete"
+			@cancel="pendingDelete = null"
+		/>
+		<DashboardRecordDetailDialog v-model="showDetail" :record="detailRecord" />
 	</div>
 </template>
 
@@ -171,9 +283,24 @@ function clearSearch() {
 	height: 14px;
 	flex-shrink: 0;
 }
-.page-search {
-	max-width: 360px;
+.page-toolbar { margin-bottom: var(--space-3); }
+.page-search { max-width: 360px; }
+.inline-filter { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-xs); color: var(--color-gray-600); font-weight: 500; }
+.inline-filter__select { border: 1px solid var(--color-gray-200); border-radius: var(--radius-md); padding: 6px 10px; font-size: var(--fs-sm); background: var(--color-white); color: var(--color-gray-900); min-width: 180px; }
+.delete-error {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	background: var(--color-red-50);
+	border: 1px solid var(--color-red-200);
+	color: var(--color-red-700);
+	border-radius: var(--radius-md);
+	padding: var(--space-2) var(--space-3);
+	font-size: var(--fs-sm);
 	margin-bottom: var(--space-4);
+}
+.btn-danger {
+	color: var(--color-red-600);
 }
 .search-icon {
 	position: absolute;
@@ -232,9 +359,18 @@ function clearSearch() {
 .strong {
 	font-weight: 600;
 }
+.clickable-row {
+	cursor: pointer;
+}
+.clickable-row:hover {
+	background: var(--color-gray-50);
+}
 .actions {
 	white-space: nowrap;
 	text-align: right;
+}
+.actions button + button {
+	margin-left: var(--space-2);
 }
 .sr-only {
 	position: absolute;

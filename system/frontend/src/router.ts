@@ -1,24 +1,27 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { ensureAdminAccess, ensureSessionData, session } from '@/data/session'
+import { ensureAdminAccess, ensureSessionData, roleLanding, session } from '@/data/session'
 
 const businessDevTabs = [
-  { label: 'Overview', to: '/business-dev/overview' },
+  { label: 'Records & Metrics', to: '/business-dev/overview' },
   { label: 'Pipeline', to: '/business-dev/pipeline' },
+  { label: 'Deals', to: '/business-dev/deals' },
+  { label: 'Stages', to: '/business-dev/stages' },
   { label: 'Clients', to: '/business-dev/clients' },
   { label: 'Products', to: '/business-dev/products' },
   { label: 'Contracts', to: '/business-dev/contracts' },
 ]
 
 const financeTabs = [
-  { label: 'Overview', to: '/finance/overview' },
+  { label: 'Records & Metrics', to: '/finance/overview' },
   { label: 'Invoices', to: '/finance/invoices' },
   { label: 'Client Payments', to: '/finance/payments' },
   { label: 'Expenses', to: '/finance/expenses' },
 ]
 
 const operationsTabs = [
-  { label: 'Overview', to: '/operations/overview' },
+  { label: 'Records & Metrics', to: '/operations/overview' },
   { label: 'Projects', to: '/operations/projects' },
+  { label: 'Deployments', to: '/operations/deployments' },
   { label: 'Tools', to: '/operations/tools' },
   { label: 'Engagement Logs', to: '/operations/engagements' },
 ]
@@ -27,6 +30,12 @@ const routes = [
   {
     path: '/',
     redirect: '/dashboard',
+  },
+  {
+    path: '/login',
+    name: 'Login',
+    component: () => import('@/pages/Login.vue'),
+    meta: { public: true, showSidebar: false },
   },
   {
     path: '/dashboard',
@@ -49,6 +58,16 @@ const routes = [
         path: 'pipeline',
         name: 'Pipeline',
         component: () => import('@/pages/business-dev/Pipeline.vue'),
+      },
+      {
+        path: 'deals',
+        name: 'Deals',
+        component: () => import('@/pages/business-dev/Deals.vue'),
+      },
+      {
+        path: 'stages',
+        name: 'Stages',
+        component: () => import('@/pages/business-dev/Stages.vue'),
       },
       {
         path: 'clients',
@@ -95,12 +114,36 @@ const routes = [
           kind: 'Project',
           orderBy: 'modified desc',
           columns: [
-            { key: 'name', label: 'Project' },
+            { key: 'name', label: 'ID' },
+            { key: 'project_name', label: 'Project' },
             { key: 'client', label: 'Client' },
-            { key: 'project_type', label: 'Type' },
-            { key: 'stage', label: 'Stage', type: 'status' },
-            { key: 'committed_date', label: 'Committed' },
-            { key: 'actual_delivery_date', label: 'Delivered' },
+            { key: 'contract', label: 'Contract' },
+            { key: 'stage', label: 'Status', type: 'status' },
+            { key: 'start_date', label: 'Start' },
+            { key: 'committed_date', label: 'Planned due' },
+            { key: 'actual_delivery_date', label: 'End' },
+          ],
+        },
+      },
+      {
+        path: 'deployments',
+        name: 'OperationsDeployments',
+        component: () => import('@/pages/operations/OperationsRecords.vue'),
+        props: {
+          title: 'Deployments',
+          doctype: 'Deployment',
+          kind: 'Deployment',
+          orderBy: 'modified desc',
+          columns: [
+            { key: 'name', label: 'Deployment' },
+            { key: 'application_name', label: 'Application' },
+            { key: 'project', label: 'Project' },
+            { key: 'hosting_platform', label: 'Platform' },
+            { key: 'url', label: 'URL' },
+            { key: 'status', label: 'Status', type: 'status' },
+            { key: 'deployment_details', label: 'Details' },
+            { key: 'last_deployed', label: 'Last deployed', type: 'datetime' },
+            { key: 'last_checked', label: 'Last checked', type: 'datetime' },
           ],
         },
       },
@@ -213,10 +256,16 @@ let router = createRouter({
 export default router
 
 router.beforeEach(async (to) => {
+  if (to.meta.public) {
+    if (session.isLoggedIn) {
+      await ensureSessionData()
+      return roleLanding()
+    }
+    return true
+  }
   await ensureSessionData()
   if (!session.isLoggedIn || session.user === 'Guest') {
-    window.location.href = '/login?redirect-to=/frontend' + to.fullPath
-    return false
+    return { name: 'Login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }
   }
   if (to.meta.requiresAdmin && !(await ensureAdminAccess())) {
     return { path: '/dashboard' }

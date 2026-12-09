@@ -34,7 +34,7 @@
 
 <script setup>
 import { computed, watch } from 'vue'
-import { createResource } from 'frappe-ui'
+import { createResource, Dialog } from 'frappe-ui'
 import AppButton from './AppButton.vue'
 import AppSkeleton from './AppSkeleton.vue'
 import RecordHistoryPanel from './RecordHistoryPanel.vue'
@@ -54,7 +54,7 @@ const show = computed({
 })
 
 const detail = createResource({
-	url: 'vision_system.shared.dashboard.get_dashboard_record',
+	url: 'my_custom_app.shared.dashboard.get_dashboard_record',
 	params: {},
 	auto: false,
 })

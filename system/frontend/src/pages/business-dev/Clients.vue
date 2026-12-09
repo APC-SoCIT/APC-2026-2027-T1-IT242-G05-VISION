@@ -1,15 +1,19 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { createListResource } from 'frappe-ui'
+import { createListResource, call } from 'frappe-ui'
 import ClientFormDialog from '@/pages/business-dev/ClientFormDialog.vue'
 import { useToast } from '@/composables/useToast'
 import { session } from '@/data/session'
 import { displayValue, formatDateTime } from '@/utils/format'
+import { useListControls } from '@/utils/useListControls'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import AppSkeleton from '@/components/ui/AppSkeleton.vue'
 import AppSearchInput from '@/components/ui/AppSearchInput.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
+import DashboardRecordDetailDialog from '@/components/ui/DashboardRecordDetailDialog.vue'
+import ListControlsBar from '@/components/ui/ListControlsBar.vue'
 import PlusIcon from '~icons/lucide/plus'
 import SearchIcon from '~icons/lucide/search'
 
@@ -17,7 +21,6 @@ const { showToast } = useToast()
 const canWrite = computed(() => session.canWrite('Client'))
 const showClientDialog = ref(false)
 const editName = ref(null)
-const search = ref('')
 
 const clientsResource = createListResource({
 	doctype: 'Client',
@@ -43,14 +46,42 @@ const clientsResource = createListResource({
 	auto: true,
 })
 
+const clients = computed(() => clientsResource.data || [])
+const territoryOptions = computed(() => {
+	const values = [...new Set(clients.value.map((c) => c.territory).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+	return [{ label: 'All territories', value: '' }, ...values.map((v) => ({ label: v, value: v }))]
+})
+const sortOptions = [
+	{ label: 'Name (A-Z)', value: 'client_name|asc' },
+	{ label: 'Name (Z-A)', value: 'client_name|desc' },
+	{ label: 'Created (newest)', value: 'creation|desc' },
+	{ label: 'Created (oldest)', value: 'creation|asc' },
+	{ label: 'Territory (A-Z)', value: 'territory|asc' },
+]
+const list = useListControls(clients, {
+	searchFields: (c) => [c.client_name, c.first_name, c.last_name, c.street_barangay, c.city_municipality, c.province, c.contact_person, c.contact_email, c.contact_phone, c.territory],
+	filterDefs: [{ key: 'territory', getValue: (c) => c.territory }],
+	initialSortKey: 'client_name',
+	initialSortDir: 'asc',
+	initialPageSize: 10,
+})
+const sortValue = computed({
+	get: () => list.sortKey.value + '|' + list.sortDir.value,
+	set: (value) => {
+		const [key, dir] = String(value).split('|')
+		list.sortKey.value = key
+		list.sortDir.value = dir || 'asc'
+	},
+})
+
 function onClientCreated(doc) {
 	clientsResource.reload()
-	showToast(`Client "${doc.client_name}" added`)
+	showToast('Client Saved')
 }
 
 function onClientUpdated(doc) {
 	clientsResource.reload()
-	showToast(`Client "${doc.client_name}" updated`)
+	showToast('Client Updated')
 }
 
 function openCreate() {
@@ -63,37 +94,52 @@ function openEdit(client) {
 	showClientDialog.value = true
 }
 
-const filteredClients = computed(() => {
-	const list = clientsResource.data || []
-	if (!search.value.trim()) return list
-	const q = search.value.toLowerCase()
-	return list.filter(
-		(c) =>
-			(c.client_name || '').toLowerCase().includes(q) ||
-			(c.first_name || '').toLowerCase().includes(q) ||
-			(c.last_name || '').toLowerCase().includes(q) ||
-			(c.street_barangay || '').toLowerCase().includes(q) ||
-			(c.city_municipality || '').toLowerCase().includes(q) ||
-			(c.province || '').toLowerCase().includes(q) ||
-			(c.contact_person || '').toLowerCase().includes(q) ||
-			(c.territory || '').toLowerCase().includes(q)
-	)
-})
+const showDetail = ref(false)
+const detailRecord = ref(null)
 
-function clientAddress(c) {
-	const parts = [
-		c.street_barangay,
-		c.city_municipality,
-		c.province,
-		c.postal_code,
-		c.country,
-	]
-	const address = parts.filter(Boolean).join(', ')
-	return address || c.address || ''
+function openDetail(client) {
+	detailRecord.value = { doctype: 'Client', name: client.name }
+	showDetail.value = true
 }
 
-function clearSearch() {
-	search.value = ''
+const showConfirm = ref(false)
+const pendingDelete = ref(null)
+const deleting = ref(false)
+const deleteError = ref('')
+
+function askDelete(client) {
+	pendingDelete.value = client
+	deleteError.value = ''
+	showConfirm.value = true
+}
+
+async function doDelete() {
+	if (!pendingDelete.value) return
+	deleting.value = true
+	try {
+		await call('frappe.client.delete', {
+			doctype: 'Client',
+			name: pendingDelete.value.name,
+		})
+		showConfirm.value = false
+		deleteError.value = ''
+		clientsResource.reload()
+		showToast('Client Deleted')
+	} catch (e) {
+		deleteError.value = String(
+			e?.messages?.[0] || e?.message || 'Could not delete client.'
+		).replace(/<[^>]+>/g, '')
+		showConfirm.value = false
+	} finally {
+		deleting.value = false
+		pendingDelete.value = null
+	}
+}
+
+function clientAddress(c) {
+	const parts = [c.street_barangay, c.city_municipality, c.province, c.postal_code, c.country]
+	const address = parts.filter(Boolean).join(', ')
+	return address || c.address || ''
 }
 </script>
 
@@ -108,12 +154,39 @@ function clearSearch() {
 			</template>
 		</PageHeader>
 
-		<AppSearchInput
-			v-model="search"
-			class="page-search"
-			label="Search clients"
-			placeholder="Search by name, contact, or territory..."
-		/>
+		<div class="page-toolbar">
+			<AppSearchInput
+				v-model="list.search.value"
+				class="page-search"
+				label="Search clients"
+				placeholder="Search by name, contact, or territory..."
+			/>
+		</div>
+		<ListControlsBar
+			:sort-value="sortValue"
+			:sort-options="sortOptions"
+			:page-size="list.pageSize.value"
+			:page-size-options="list.pageSizeOptions"
+			:page="list.page.value"
+			:total-pages="list.totalPages.value"
+			:total="list.total.value"
+			:has-active-filters="list.hasActiveFilters.value"
+			@update:sort-value="sortValue = $event"
+			@update:page-size="list.pageSize.value = $event"
+			@update:page="list.page.value = $event"
+			@clear="list.clearFilters()"
+		>
+			<template #filters>
+				<label class="inline-filter">
+					<span>Territory</span>
+					<select v-model="list.filters.value.territory" class="inline-filter__select" aria-label="Filter by territory">
+						<option v-for="opt in territoryOptions" :key="opt.value || 'all'" :value="opt.value">{{ opt.label }}</option>
+					</select>
+				</label>
+			</template>
+		</ListControlsBar>
+
+		<div v-if="deleteError" class="delete-error" role="alert">{{ deleteError }}</div>
 
 		<div class="table-wrap">
 			<AppSkeleton
@@ -147,13 +220,13 @@ function clearSearch() {
 				</template>
 			</EmptyState>
 			<EmptyState
-				v-else-if="filteredClients.length === 0"
+				v-else-if="list.total.value === 0"
 				:icon="SearchIcon"
-				title="No matching clients"
-				description="No clients match your search. Try a different name, contact, or territory."
+				title="No records found."
+				description="Try a different search or filter, or clear them to see all clients."
 			>
 				<template #action>
-					<button class="btn-secondary" @click="clearSearch">Clear search</button>
+					<button class="btn-secondary" @click="list.clearFilters()">Clear</button>
 				</template>
 			</EmptyState>
 			<div v-else class="table-scroll">
@@ -171,7 +244,12 @@ function clearSearch() {
 						</tr>
 					</thead>
 					<tbody>
-						<tr v-for="c in filteredClients" :key="c.name">
+						<tr
+							v-for="c in list.paged.value"
+							:key="c.name"
+							class="clickable-row"
+							@click="openDetail(c)"
+						>
 							<td class="strong">{{ c.client_name }}</td>
 							<td>{{ displayValue(clientAddress(c)) }}</td>
 							<td>{{ displayValue(c.contact_person) }}</td>
@@ -179,8 +257,11 @@ function clearSearch() {
 							<td>{{ displayValue(c.contact_phone) }}</td>
 							<td>{{ displayValue(c.territory) }}</td>
 							<td>{{ formatDateTime(c.creation) }}</td>
-							<td v-if="canWrite" class="actions">
+							<td v-if="canWrite" class="actions" @click.stop>
 								<button class="btn-secondary" @click="openEdit(c)">Edit</button>
+								<button class="btn-secondary btn-danger" @click="askDelete(c)">
+									Delete
+								</button>
 							</td>
 						</tr>
 					</tbody>
@@ -194,6 +275,23 @@ function clearSearch() {
 			@created="onClientCreated"
 			@updated="onClientUpdated"
 		/>
+		<AppConfirmDialog
+			v-model="showConfirm"
+			title="Delete Client"
+			:message="
+				pendingDelete
+					? 'Delete client ' +
+					  (pendingDelete.client_name || pendingDelete.name) +
+					  '? This cannot be undone.'
+					: ''
+			"
+			confirm-label="Delete"
+			destructive
+			:loading="deleting"
+			@confirm="doDelete"
+			@cancel="pendingDelete = null"
+		/>
+		<DashboardRecordDetailDialog v-model="showDetail" :record="detailRecord" />
 	</div>
 </template>
 
@@ -209,9 +307,24 @@ function clearSearch() {
 	height: 14px;
 	flex-shrink: 0;
 }
-.page-search {
-	max-width: 360px;
+.page-toolbar { margin-bottom: var(--space-3); }
+.page-search { max-width: 360px; }
+.inline-filter { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-xs); color: var(--color-gray-600); font-weight: 500; }
+.inline-filter__select { border: 1px solid var(--color-gray-200); border-radius: var(--radius-md); padding: 6px 10px; font-size: var(--fs-sm); background: var(--color-white); color: var(--color-gray-900); min-width: 180px; }
+.delete-error {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	background: var(--color-red-50);
+	border: 1px solid var(--color-red-200);
+	color: var(--color-red-700);
+	border-radius: var(--radius-md);
+	padding: var(--space-2) var(--space-3);
+	font-size: var(--fs-sm);
 	margin-bottom: var(--space-4);
+}
+.btn-danger {
+	color: var(--color-red-600);
 }
 .search-icon {
 	position: absolute;
@@ -270,9 +383,18 @@ function clearSearch() {
 .strong {
 	font-weight: 600;
 }
+.clickable-row {
+	cursor: pointer;
+}
+.clickable-row:hover {
+	background: var(--color-gray-50);
+}
 .actions {
 	white-space: nowrap;
 	text-align: right;
+}
+.actions button + button {
+	margin-left: var(--space-2);
 }
 .sr-only {
 	position: absolute;

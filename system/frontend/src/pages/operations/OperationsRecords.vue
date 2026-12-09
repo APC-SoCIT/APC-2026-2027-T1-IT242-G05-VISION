@@ -11,7 +11,7 @@
 					/>
 					<AppButton v-if="canCreate" variant="solid" theme="gray" @click="openNew">
 						<template #prefix><PlusIcon aria-hidden="true" /></template>
-						New {{ kindLabel }}
+						Add {{ kindLabel }}
 					</AppButton>
 				</div>
 			</template>
@@ -70,7 +70,12 @@
 							</tr>
 						</thead>
 						<tbody>
-							<tr v-for="row in rows" :key="row.name">
+							<tr
+								v-for="row in rows"
+								:key="row.name"
+								:class="{ clickable: detailSupported }"
+								@click="openDetail(row)"
+							>
 								<td v-for="column in columns" :key="column.key">
 									<StatusBadge
 										v-if="column.type === 'status'"
@@ -85,7 +90,7 @@
 										v-if="canEdit"
 										variant="outline"
 										size="sm"
-										@click="openEdit(row)"
+										@click.stop="openEdit(row)"
 										>Edit</AppButton
 									>
 									<AppButton
@@ -93,7 +98,7 @@
 										variant="outline"
 										size="sm"
 										theme="red"
-										@click="askDelete(row)"
+										@click.stop="askDelete(row)"
 										>Delete</AppButton
 									>
 								</td>
@@ -103,7 +108,13 @@
 				</div>
 
 				<div class="mobile-cards">
-					<article v-for="row in rows" :key="row.name" class="mobile-card">
+					<article
+						v-for="row in rows"
+						:key="row.name"
+						class="mobile-card"
+						:class="{ clickable: detailSupported }"
+						@click="openDetail(row)"
+					>
 						<div class="mobile-card__head">
 							<strong>{{ display(row, columns[0]) }}</strong>
 							<div v-if="hasActions" class="mobile-card__actions">
@@ -111,7 +122,7 @@
 									v-if="canEdit"
 									variant="outline"
 									size="sm"
-									@click="openEdit(row)"
+									@click.stop="openEdit(row)"
 									>Edit</AppButton
 								>
 								<AppButton
@@ -119,7 +130,7 @@
 									variant="outline"
 									size="sm"
 									theme="red"
-									@click="askDelete(row)"
+									@click.stop="askDelete(row)"
 									>Delete</AppButton
 								>
 							</div>
@@ -162,6 +173,11 @@
 			@confirm="doDelete"
 			@cancel="pendingDelete = null"
 		/>
+		<DashboardRecordDetailDialog
+			v-if="detailSupported"
+			v-model="showDetail"
+			:record="detailRecord"
+		/>
 	</div>
 </template>
 
@@ -177,7 +193,9 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppSearchInput from '@/components/ui/AppSearchInput.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import OperationsFormDialog from '@/pages/operations/OperationsFormDialog.vue'
-import { displayValue, formatCurrency } from '@/utils/format'
+import DashboardRecordDetailDialog from '@/components/ui/DashboardRecordDetailDialog.vue'
+import { useToast } from '@/composables/useToast'
+import { displayValue, formatCurrency, formatDateTime } from '@/utils/format'
 import PlusIcon from '~icons/lucide/plus'
 import AlertCircleIcon from '~icons/lucide/alert-circle'
 
@@ -191,15 +209,21 @@ const props = defineProps({
 
 const KIND_LABELS = {
 	Project: 'Project',
+	Deployment: 'Deployment',
 	Tool: 'Tool',
 	Engagement: 'Engagement Log',
 }
 const kindLabel = computed(() => KIND_LABELS[props.kind] || 'Record')
 
+const { showToast } = useToast()
 const search = ref('')
 const showForm = ref(false)
 const editName = ref(null)
+const wasEdit = ref(false)
 const msg = ref('')
+const detailSupported = computed(() => ['Project', 'Deployment'].includes(props.doctype))
+const showDetail = ref(false)
+const detailRecord = ref(null)
 
 const list = createResource({
 	url: 'frappe.client.get_list',
@@ -213,7 +237,7 @@ const list = createResource({
 })
 
 const perms = createResource({
-	url: 'vision_system.shared.api.get_perms',
+	url: 'my_custom_app.shared.api.get_perms',
 	params: { doctype: props.doctype },
 	auto: true,
 })
@@ -245,20 +269,29 @@ const listError = computed(() =>
 function display(row, column) {
 	const value = row[column.key]
 	if (column.type === 'money') return formatCurrency(value)
+	if (column.type === 'datetime') return formatDateTime(value)
 	return displayValue(value)
 }
 
 function openNew() {
 	editName.value = null
+	wasEdit.value = false
 	showForm.value = true
 }
 function openEdit(row) {
 	editName.value = row.name
+	wasEdit.value = true
 	showForm.value = true
+}
+function openDetail(row) {
+	if (!detailSupported.value) return
+	detailRecord.value = { doctype: props.doctype, name: row.name }
+	showDetail.value = true
 }
 function onSaved() {
 	list.reload()
 	msg.value = ''
+	showToast(kindLabel.value + (wasEdit.value ? ' Updated' : ' Saved'))
 }
 
 const showConfirm = ref(false)
@@ -350,6 +383,9 @@ tbody tr:last-child td {
 }
 .strong {
 	font-weight: 600;
+}
+.clickable {
+	cursor: pointer;
 }
 .err {
 	display: flex;

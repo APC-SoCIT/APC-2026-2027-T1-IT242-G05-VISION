@@ -11,7 +11,7 @@ export default defineConfig({
 			lucideIcons: true,
 			jinjaBootData: true,
 			buildConfig: {
-				indexHtmlPath: '../vision_system/www/frontend.html',
+				indexHtmlPath: '../my_custom_app/www/frontend.html',
 			},
 		}),
 		Icons({ compiler: 'vue3' }),

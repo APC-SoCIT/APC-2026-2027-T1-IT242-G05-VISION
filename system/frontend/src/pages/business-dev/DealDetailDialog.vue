@@ -14,10 +14,29 @@
 			<div class="deal-detail" v-else-if="doc">
 				<div class="dd-header">
 					<span class="dd-stage-badge">{{ doc.stage }}</span>
-					<AppButton v-if="!editing" variant="outline" size="sm" @click="startEdit"
-						>Edit</AppButton
-					>
+					<div class="dd-header-actions">
+						<AppButton
+							v-if="canDraftContract && !editing"
+							variant="solid"
+							theme="gray"
+							size="sm"
+							@click="showDraftContract = true"
+							>Draft Contract</AppButton
+						>
+						<AppButton v-if="!editing" variant="outline" size="sm" @click="startEdit"
+							>Edit</AppButton
+						>
+						<AppButton
+							v-if="!editing && canDelete"
+							variant="outline"
+							size="sm"
+							theme="red"
+							@click="askDelete"
+							>Delete</AppButton
+						>
+					</div>
 				</div>
+				<div v-if="deleteError" class="dd-error" role="alert">{{ deleteError }}</div>
 
 				<!-- VIEW MODE -->
 				<div v-if="!editing" class="dd-view">
@@ -32,7 +51,7 @@
 							<div class="dd-view-value">{{ doc.expected_close_date || '—' }}</div>
 						</div>
 						<div class="dd-field">
-							<label>Total Value</label>
+							<label>Deal value</label>
 							<div class="dd-view-value dd-value-readout">{{ formattedTotal }}</div>
 						</div>
 					</div>
@@ -84,7 +103,7 @@
 							v-model="form.expected_close_date"
 						/>
 						<div class="dd-field">
-							<label>Total Value</label>
+							<label>Deal value</label>
 							<div class="dd-value-readout">{{ formattedTotal }}</div>
 						</div>
 					</div>
@@ -206,6 +225,22 @@
 			</div>
 		</template>
 	</Dialog>
+	<ContractFormDialog
+		v-model="showDraftContract"
+		:prefill-deal-name="props.dealName"
+		:prefill-client-name="doc?.client || form.client"
+		@created="onContractCreated"
+	/>
+	<AppConfirmDialog
+		v-model="showDeleteConfirm"
+		title="Delete Deal"
+		:message="pendingDelete ? 'Delete deal ' + pendingDelete + '? This cannot be undone.' : ''"
+		confirm-label="Delete"
+		destructive
+		:loading="deleting"
+		@confirm="doDelete"
+		@cancel="pendingDelete = null"
+	/>
 </template>
 
 <script setup>
@@ -216,15 +251,19 @@ import ErrorState from '@/components/ui/ErrorState.vue'
 import AppTextInput from '@/components/ui/AppTextInput.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import RecordHistoryPanel from '@/components/ui/RecordHistoryPanel.vue'
+import ContractFormDialog from '@/pages/business-dev/ContractFormDialog.vue'
+import { session } from '@/data/session'
+import { useToast } from '@/composables/useToast'
 import ChevronDownIcon from '~icons/lucide/chevron-down'
 import PlusIcon from '~icons/lucide/plus'
 import XIcon from '~icons/lucide/x'
+import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
 
 const props = defineProps({
 	modelValue: { type: Boolean, default: false },
 	dealName: { type: String, default: '' },
 })
-const emit = defineEmits(['update:modelValue', 'updated'])
+const emit = defineEmits(['update:modelValue', 'updated', 'deleted'])
 
 const show = computed({
 	get: () => props.modelValue,
@@ -247,8 +286,22 @@ const comments = ref([])
 const historyRefreshKey = ref(0)
 const newComment = ref('')
 const postingComment = ref(false)
+const showDraftContract = ref(false)
+const existingContractName = ref('')
+const { showToast } = useToast()
+const showDeleteConfirm = ref(false)
+const pendingDelete = ref(null)
+const deleting = ref(false)
+const deleteError = ref('')
+const canDelete = computed(() => session.canWrite('Deal'))
 
 const dialogTitle = computed(() => doc.value?.deal_title || 'Deal')
+const canDraftContract = computed(
+	() =>
+		session.canWrite('Service Contract') &&
+		doc.value?.stage === 'Won' &&
+		!existingContractName.value
+)
 
 function formatUser(email) {
 	if (!email) return 'Unknown'
@@ -267,6 +320,35 @@ function formatRelative(dt) {
 }
 function formatCurrency(n) {
 	return '₱' + (Number(n) || 0).toLocaleString('en-PH', { maximumFractionDigits: 2 })
+}
+
+function askDelete() {
+	deleteError.value = ''
+	pendingDelete.value = props.dealName
+	showDeleteConfirm.value = true
+}
+
+async function doDelete() {
+	if (!pendingDelete.value) return
+	deleting.value = true
+	deleteError.value = ''
+	try {
+		await call('frappe.client.delete', {
+			doctype: 'Deal',
+			name: pendingDelete.value,
+		})
+		showDeleteConfirm.value = false
+		pendingDelete.value = null
+		show.value = false
+		emit('deleted')
+	} catch (e) {
+		deleteError.value = String(
+			e?.messages?.[0] || e?.message || 'Could not delete deal.'
+		).replace(/<[^>]+>/g, '')
+		showDeleteConfirm.value = false
+	} finally {
+		deleting.value = false
+	}
 }
 function clampPrice(item) {
 	const s = String(item.price)
@@ -351,6 +433,22 @@ function cancelEdit() {
 	editing.value = false
 }
 
+async function loadDealContract() {
+	existingContractName.value = ''
+	if (!props.dealName) return
+	try {
+		const rows = await call('frappe.client.get_list', {
+			doctype: 'Service Contract',
+			filters: { deal: props.dealName },
+			fields: ['name'],
+			limit_page_length: 1,
+		})
+		existingContractName.value = rows?.[0]?.name || ''
+	} catch (e) {
+		existingContractName.value = ''
+	}
+}
+
 async function loadDeal() {
 	if (!props.dealName) return
 	dealLoading.value = true
@@ -367,6 +465,7 @@ async function loadDeal() {
 			price: i.price,
 			_key: i.name || Math.random().toString(36).slice(2),
 		}))
+		await loadDealContract()
 		loadedSnapshot = snapshotForm()
 	} catch (e) {
 		doc.value = null
@@ -374,6 +473,12 @@ async function loadDeal() {
 	} finally {
 		dealLoading.value = false
 	}
+}
+
+function onContractCreated(contract) {
+	existingContractName.value = contract?.name || 'Draft'
+	showToast('Draft Contract Saved')
+	emit('updated')
 }
 
 async function loadComments() {
@@ -445,8 +550,10 @@ watch(show, async (v) => {
 	if (v) {
 		editing.value = false
 		showComments.value = false
+		showDraftContract.value = false
 		doc.value = null
 		dealError.value = ''
+		existingContractName.value = ''
 		clientsResource.reload()
 		productsResource.reload()
 		await loadDeal()
@@ -474,11 +581,24 @@ watch(show, async (v) => {
 	height: 14px;
 	vertical-align: -2px;
 }
+.dd-error {
+	background: var(--color-red-50);
+	border: 1px solid var(--color-red-200);
+	color: var(--color-red-700);
+	border-radius: var(--radius-md);
+	padding: var(--space-2) var(--space-3);
+	font-size: var(--fs-sm);
+}
 .dd-header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--space-3);
+}
+.dd-header-actions {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
 }
 .dd-stage-badge {
 	background: var(--color-amber-100);

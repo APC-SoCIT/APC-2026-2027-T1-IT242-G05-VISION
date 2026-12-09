@@ -1,0 +1,84 @@
+{
+ "doctype": "DocType",
+ "name": "Product",
+ "module": "Business Development",
+ "custom": 0,
+ "track_changes": 1,
+ "autoname": "field:product_name",
+ "fields": [
+  {
+   "fieldname": "product_name",
+   "label": "Product Name",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "type",
+   "label": "Type",
+   "fieldtype": "Select",
+   "options": "Software\nHardware\nConsulting\nSupport",
+   "reqd": 1
+  },
+  {
+   "fieldname": "description",
+   "label": "Description",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "price",
+   "label": "Price",
+   "fieldtype": "Currency",
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1
+  },
+  {
+   "role": "CBO",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "COO",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "CFO",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+   },
+   {
+
+   "role": "CTO",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ]
+}

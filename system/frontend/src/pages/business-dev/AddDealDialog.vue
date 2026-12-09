@@ -20,6 +20,7 @@
 					label="Deal Title *"
 					v-model="form.deal_title"
 					placeholder="e.g. Clinic Rollout - Phase 1"
+					:error="fieldError('deal_title')"
 				/>
 
 				<div class="field">
@@ -41,8 +42,18 @@
 						placeholder="Search clients..."
 					/>
 					<div v-else class="new-box">
-						<AppTextInput v-model="clientForm.first_name" placeholder="First name *" />
-						<AppTextInput v-model="clientForm.last_name" placeholder="Last name *" />
+						<AppTextInput
+							v-model="clientForm.client_name"
+							placeholder="Client name *"
+						/>
+						<AppTextInput
+							v-model="clientForm.first_name"
+							placeholder="Contact person first name"
+						/>
+						<AppTextInput
+							v-model="clientForm.last_name"
+							placeholder="Contact person last name"
+						/>
 						<AppTextInput
 							v-model="clientForm.street_barangay"
 							placeholder="Street & barangay"
@@ -55,10 +66,6 @@
 						<AppTextInput v-model="clientForm.postal_code" placeholder="Postal code" />
 						<AppTextInput v-model="clientForm.country" placeholder="Country" />
 						<AppTextInput
-							v-model="clientForm.contact_person"
-							placeholder="Contact person"
-						/>
-						<AppTextInput
 							v-model="clientForm.contact_email"
 							type="email"
 							placeholder="Contact email"
@@ -69,6 +76,9 @@
 						/>
 						<AppTextInput v-model="clientForm.territory" placeholder="Territory" />
 					</div>
+					<p v-if="attempted && !clientOk" class="field-error">
+						Select an existing client or enter the new client's name.
+					</p>
 				</div>
 
 				<AppTextInput
@@ -94,9 +104,7 @@
 										v-if="!item.isNew"
 										:options="productOptions"
 										:model-value="item.product"
-										@update:modelValue="
-											(val) => (item.product = val?.value ?? val ?? '')
-										"
+										@update:modelValue="(val) => onProductSelect(item, val)"
 										placeholder="Select product"
 									/>
 									<div v-else class="new-product">
@@ -160,10 +168,13 @@
 						<template #prefix><PlusIcon aria-hidden="true" /></template>
 						Add line
 					</AppButton>
+					<p v-if="attempted && !validItems.length" class="field-error">
+						Add at least one line item with a product and quantity.
+					</p>
 				</div>
 
 				<div class="total-row">
-					<span>Total Value</span>
+					<span>Deal value</span>
 					<button
 						class="total-value"
 						:title="peso(totalValue)"
@@ -173,6 +184,10 @@
 					</button>
 				</div>
 
+				<div v-if="showRequired" class="error-msg" role="alert">
+					<AlertCircleIcon class="btn-icon" aria-hidden="true" />
+					Please complete all required deal details.
+				</div>
 				<div v-if="importError || createDeal.error" class="error-msg">
 					<AlertCircleIcon class="btn-icon" aria-hidden="true" />
 					{{ importError || createDeal.error.messages?.[0] || 'Something went wrong' }}
@@ -184,11 +199,11 @@
 				variant="solid"
 				theme="gray"
 				class="w-full"
-				:disabled="!canSubmit"
+				:disabled="createDeal.loading"
 				:loading="createDeal.loading"
 				@click="submit"
 			>
-				Save Deal
+				Save
 			</AppButton>
 		</template>
 	</Dialog>
@@ -214,9 +229,10 @@ const emit = defineEmits(['update:modelValue', 'created'])
 const show = ref(props.modelValue)
 const showImport = ref(false)
 const importError = ref('')
+const attempted = ref(false)
 watch(
 	() => props.modelValue,
-	(v) => (show.value = v)
+	(v) => (show.value = v),
 )
 watch(show, (v) => {
 	emit('update:modelValue', v)
@@ -236,12 +252,12 @@ const clientOptions = computed(() =>
 	(clientsResource.data || []).map((c) => ({
 		label: c.client_name || c.name,
 		value: c.name,
-	}))
+	})),
 )
 
 const productsResource = createListResource({
 	doctype: 'Product',
-	fields: ['name', 'product_name'],
+	fields: ['name', 'product_name', 'price'],
 	pageLength: 100,
 	auto: true,
 })
@@ -249,25 +265,23 @@ const productOptions = computed(() =>
 	(productsResource.data || []).map((p) => ({
 		label: p.product_name || p.name,
 		value: p.name,
-	}))
+	})),
 )
 
 const productTypes = ['Software', 'Hardware', 'Consulting', 'Support']
 const newClient = ref(false)
 const clientForm = reactive({
 	client_name: '',
-	first_name: '',
-	last_name: '',
 	street_barangay: '',
 	city_municipality: '',
 	province: '',
 	postal_code: '',
 	country: 'Philippines',
-	contact_person: '',
+	first_name: '',
+	last_name: '',
 	contact_email: '',
 	contact_phone: '',
 	territory: '',
-	address: '',
 })
 
 const form = reactive({
@@ -290,6 +304,15 @@ const totalExpanded = ref(false)
 
 const MAX_PESO_DIGITS = 12
 const AMOUNT_TRUNCATE_LEN = 14
+
+function onProductSelect(item, val) {
+	item.product = val?.value ?? val ?? ''
+	if (!item.product || Number(item.price) > 0) return
+	const product = (productsResource.data || []).find((p) => p.name === item.product)
+	if (product && product.price !== undefined && product.price !== null) {
+		item.price = Number(product.price) || 0
+	}
+}
 
 function addItem() {
 	items.value.push(blankItem())
@@ -321,24 +344,28 @@ const validItems = computed(() =>
 		(i) =>
 			(i.isNew ? i.newName.trim() && i.newType : i.product) &&
 			Number(i.quantity) > 0 &&
-			Number(i.price) >= 0
-	)
+			Number(i.price) >= 0,
+	),
 )
 
-const clientOk = computed(() =>
-	newClient.value
-		? !!clientForm.first_name.trim() && !!clientForm.last_name.trim()
-		: !!form.client
-)
+const clientOk = computed(() => (newClient.value ? !!clientForm.client_name.trim() : !!form.client))
 const canSubmit = computed(() => form.deal_title && clientOk.value && validItems.value.length > 0)
+const showRequired = computed(() => attempted.value && !canSubmit.value)
+
+function fieldError(field) {
+	if (!attempted.value) return ''
+	if (field === 'deal_title' && !form.deal_title) return 'Deal title is required.'
+	return ''
+}
 
 const createDeal = createResource({
-	url: 'vision_system.business_development.api.create_deal_with_details',
+	url: 'my_custom_app.business_development.api.create_deal_with_details',
 	method: 'POST',
 })
 
 function resetForm() {
 	importError.value = ''
+	attempted.value = false
 	form.deal_title = ''
 	form.client = ''
 	form.expected_close_date = ''
@@ -359,16 +386,9 @@ function applyImport(values) {
 		newClient.value = false
 	} else if (values.client_name || values.client) {
 		newClient.value = true
-		const importedName = values.client_name || values.client
-		clientForm.client_name = importedName
-		if (values.first_name !== undefined) clientForm.first_name = values.first_name
-		if (values.last_name !== undefined) clientForm.last_name = values.last_name
-		if (!clientForm.first_name && !clientForm.last_name) {
-			const parts = String(importedName).trim().split(/\s+/)
-			clientForm.first_name = parts.shift() || ''
-			clientForm.last_name = parts.join(' ')
-		}
-		if (values.street_barangay !== undefined) clientForm.street_barangay = values.street_barangay
+		clientForm.client_name = values.client_name || values.client
+		if (values.street_barangay !== undefined)
+			clientForm.street_barangay = values.street_barangay
 		else if (values.address !== undefined) clientForm.street_barangay = values.address
 		if (values.city_municipality !== undefined) {
 			clientForm.city_municipality = values.city_municipality
@@ -400,6 +420,8 @@ function onImportUnavailable() {
 }
 
 function submit() {
+	attempted.value = true
+	if (!canSubmit.value) return
 	createDeal.submit(
 		{
 			deal: {
@@ -411,9 +433,7 @@ function submit() {
 				? {
 						new: {
 							...clientForm,
-							client_name:
-								`${clientForm.first_name.trim()} ${clientForm.last_name.trim()}`.trim() ||
-								clientForm.client_name,
+							client_name: clientForm.client_name || '',
 						},
 					}
 				: { existing: form.client },
@@ -433,7 +453,7 @@ function submit() {
 				clientsResource.reload()
 				productsResource.reload()
 			},
-		}
+		},
 	)
 }
 
@@ -563,6 +583,11 @@ function peso(n) {
 	gap: var(--space-1);
 	color: var(--color-red-600);
 	font-size: var(--fs-sm);
+}
+.field-error {
+	margin: 0;
+	font-size: var(--fs-xs);
+	color: var(--color-red-600);
 }
 .w-full {
 	width: 100%;

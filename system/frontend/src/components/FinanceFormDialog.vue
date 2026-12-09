@@ -13,6 +13,7 @@
 						label="Client *"
 						v-model="form.client"
 						:disabled="!!prefill?.client"
+						:error="fieldError('client')"
 						:options="[
 							{ label: 'Select client', value: '' },
 							...(form.client &&
@@ -69,7 +70,11 @@
 
 					<div class="section">Products / services</div>
 					<div v-for="(it, i) in form.items" :key="'i' + i" class="line items">
-						<AppTextInput v-model="it.item_name" placeholder="Item" />
+						<AppTextInput
+							v-model="it.item_name"
+							placeholder="Item"
+							:error="i === 0 ? fieldError('items') : ''"
+						/>
 						<AppTextInput
 							v-model.number="it.quantity"
 							type="number"
@@ -83,6 +88,7 @@
 							min="0"
 							step="0.01"
 							placeholder="Rate"
+							:error="i === 0 ? fieldError('amount') : ''"
 						/>
 						<span class="amt">{{
 							peso((Number(it.quantity) || 0) * (Number(it.rate) || 0))
@@ -146,7 +152,12 @@
 					</div>
 
 					<div class="two">
-						<AppTextInput label="Issue Date *" type="date" v-model="form.issue_date" />
+						<AppTextInput
+							label="Issue Date *"
+							type="date"
+							v-model="form.issue_date"
+							:error="fieldError('issue_date')"
+						/>
 						<div class="field">
 							<label>Due Date *</label>
 							<div class="due-row">
@@ -168,6 +179,9 @@
 									@input="netDays = ''"
 								/>
 							</div>
+							<p v-if="fieldError('due_date')" class="field-error">
+								{{ fieldError('due_date') }}
+							</p>
 						</div>
 					</div>
 					<AppSelect
@@ -190,15 +204,22 @@
 					<AppSelect
 						label="Category *"
 						v-model="form.category"
+						:error="fieldError('category')"
 						:options="[
 							{ label: 'Select category', value: '' },
 							...categories.map((c) => ({ label: c, value: c })),
 						]"
 					/>
-					<AppTextInput label="Date *" type="date" v-model="form.expense_date" />
+					<AppTextInput
+						label="Date *"
+						type="date"
+						v-model="form.expense_date"
+						:error="fieldError('expense_date')"
+					/>
 					<AppSelect
 						label="Project *"
 						v-model="form.project"
+						:error="fieldError('project')"
 						:options="[
 							{ label: 'Select project', value: '' },
 							...(projects.data || []).map((p) => ({
@@ -210,7 +231,11 @@
 
 					<div class="section">Cost breakdown (vendor / platform)</div>
 					<div v-for="(it, i) in form.items" :key="'e' + i" class="line exp">
-						<AppTextInput v-model="it.vendor" placeholder="Vendor, e.g. Figma" />
+						<AppTextInput
+							v-model="it.vendor"
+							placeholder="Vendor, e.g. Figma"
+							:error="i === 0 ? fieldError('vendors') : ''"
+						/>
 						<AppTextInput v-model="it.description" placeholder="What it was for" />
 						<AppTextInput
 							v-model.number="it.amount"
@@ -218,6 +243,7 @@
 							min="0"
 							step="0.01"
 							placeholder="Amount"
+							:error="i === 0 ? fieldError('amount') : ''"
 						/>
 						<AppButton
 							variant="ghost"
@@ -242,6 +268,10 @@
 					</div>
 				</template>
 
+				<div v-if="showRequired" class="error-msg" role="alert">
+					<AlertCircleIcon aria-hidden="true" />
+					<span>{{ requiredMessage }}</span>
+				</div>
 				<div v-if="importError || activeRes.error" class="error-msg">
 					<AlertCircleIcon aria-hidden="true" />
 					<span>{{ importError || errorText }}</span>
@@ -253,7 +283,7 @@
 				variant="solid"
 				theme="gray"
 				class="w-full"
-				:disabled="!valid"
+				:disabled="activeRes.loading"
 				:loading="activeRes.loading"
 				@click="submit"
 			>
@@ -287,6 +317,7 @@ const isInvoice = props.kind === 'Invoice'
 const show = ref(props.modelValue)
 const showImport = ref(false)
 const importError = ref('')
+const attempted = ref(false)
 watch(
 	() => props.modelValue,
 	(v) => (show.value = v)
@@ -295,6 +326,7 @@ watch(show, async (v) => {
 	emit('update:modelValue', v)
 	if (v) {
 		importError.value = ''
+		attempted.value = false
 		Object.assign(form, blank())
 		loaded.value = null
 		netDays.value = props.editName ? '' : '30'
@@ -473,6 +505,38 @@ const valid = computed(() => {
 	)
 })
 
+const showRequired = computed(() => attempted.value && !valid.value)
+const requiredMessage = computed(() =>
+	isInvoice
+		? 'Please complete all required invoice details.'
+		: 'Please complete all required expense details.'
+)
+
+function fieldError(field) {
+	if (!attempted.value) return ''
+	if (isInvoice) {
+		if (field === 'client' && !form.client) return 'Select a client.'
+		if (field === 'issue_date' && !form.issue_date) return 'Select an issue date.'
+		if (field === 'due_date') {
+			if (!form.due_date) return 'Select a due date.'
+			if (form.issue_date && form.due_date < form.issue_date)
+				return 'Due date must be on or after the issue date.'
+		}
+		if (field === 'items' && !form.items.some((i) => i.item_name && Number(i.quantity) > 0))
+			return 'Add at least one product or service.'
+		if (field === 'amount' && total.value <= 0)
+			return 'Add a quantity and rate greater than zero.'
+	} else {
+		if (field === 'category' && !form.category) return 'Select a category.'
+		if (field === 'expense_date' && !form.expense_date) return 'Select a date.'
+		if (field === 'project' && !form.project) return 'Select a project.'
+		if (field === 'vendors' && !form.items.some((i) => i.vendor))
+			return 'Add at least one vendor.'
+		if (field === 'amount' && expenseTotal.value <= 0) return 'Add an amount greater than zero.'
+	}
+	return ''
+}
+
 const createDoc = createResource({ url: 'frappe.client.insert', method: 'POST' })
 const saveDoc = createResource({ url: 'frappe.client.save', method: 'POST' })
 const activeRes = computed(() => (props.editName ? saveDoc : createDoc))
@@ -542,6 +606,8 @@ function onImportUnavailable() {
 }
 
 function submit() {
+	attempted.value = true
+	if (!valid.value) return
 	const editing = !!props.editName
 	if (editing && !loaded.value) return
 	const doc = editing ? { ...loaded.value } : { doctype: props.kind }
@@ -655,6 +721,11 @@ function submit() {
 	height: 16px;
 	flex: none;
 	margin-top: 2px;
+}
+.field-error {
+	margin: 0;
+	font-size: var(--fs-xs);
+	color: var(--color-red-600);
 }
 .w-full {
 	width: 100%;

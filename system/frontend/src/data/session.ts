@@ -7,6 +7,27 @@ export const userRoles = ref<string[]>([])
 export const modulePerms = ref<Record<string, { read: boolean; write: boolean }>>({})
 export const canManageUsers = ref(false)
 
+const ROLE_LANDING: [string, string][] = [
+  ['CBO', '/business-dev/overview'],
+  ['COO', '/operations/overview'],
+  ['CTO', '/operations/overview'],
+  ['CFO', '/finance/overview'],
+]
+let postLoginRedirect = ''
+
+export function setPostLoginRedirect(path: string) {
+  postLoginRedirect = path && path.startsWith('/') ? path : ''
+}
+
+export function roleLanding() {
+  if (sessionUser.value && sessionUser.value !== 'Administrator') {
+    for (const [role, path] of ROLE_LANDING) {
+      if (userRoles.value.includes(role)) return path
+    }
+  }
+  return '/dashboard'
+}
+
 const MODULE_BY_DOCTYPE: Record<string, string> = {
   Deal: 'business_dev',
   Client: 'business_dev',
@@ -15,12 +36,13 @@ const MODULE_BY_DOCTYPE: Record<string, string> = {
   Invoice: 'finance',
   Expense: 'finance',
   Project: 'operations',
+  Deployment: 'operations',
   'Tool Subscription': 'operations',
   'Client Engagement Log': 'operations',
 }
 
 const rolesCall = useCall({
-  url: '/api/v2/method/vision_system.shared.api.get_my_roles',
+  url: '/api/v2/method/my_custom_app.shared.api.get_my_roles',
   immediate: false,
   onSuccess(data: any) {
     const user = data?.user || data?.message?.user
@@ -37,7 +59,7 @@ const rolesCall = useCall({
 })
 
 const permsCall = useCall({
-  url: '/api/v2/method/vision_system.shared.api.get_module_perms',
+  url: '/api/v2/method/my_custom_app.shared.api.get_module_perms',
   immediate: false,
   onSuccess(data: any) {
     modulePerms.value = data || data?.message || {}
@@ -48,7 +70,7 @@ const permsCall = useCall({
 })
 
 const adminAccessCall = useCall({
-  url: '/api/v2/method/vision_system.administration.admin.can_manage_users',
+  url: '/api/v2/method/my_custom_app.administration.admin.can_manage_users',
   immediate: false,
   onSuccess(data: any) {
     canManageUsers.value = Boolean(data?.message ?? data)
@@ -89,29 +111,35 @@ watch(
 
 export const session = reactive({
   login: useCall({
-    url: '/api/v2/method/login',
-    immediate: false,
-    onSuccess(data: any) {
-      sessionUser.value = getSessionUserFromCookie()
-      session.login.reset()
-      const route = data?.default_route || data?.message?.default_route || '/'
-      ensureSessionData().finally(() => router.replace(route))
-    },
-  }),
-  logout: useCall({
-    url: '/api/v2/method/logout',
+    url: '/api/method/login',
     method: 'POST',
     immediate: false,
     onSuccess() {
       sessionUser.value = getSessionUserFromCookie()
-      window.location.href = '/login?redirect-to=/frontend/dashboard'
+      session.login.reset()
+      ensureSessionData().finally(() => {
+        const target = postLoginRedirect || roleLanding()
+        postLoginRedirect = ''
+        router.replace(target)
+      })
+    },
+  }),
+  logout: useCall({
+    url: '/api/method/logout',
+    method: 'POST',
+    immediate: false,
+    onSuccess() {
+      sessionUser.value = getSessionUserFromCookie()
+      window.location.href = '/frontend/login'
     },
   }),
   user: sessionUser,
   roles: userRoles,
   canManageUsers,
   isLoggedIn: computed(() => sessionUser.value != null && sessionUser.value !== 'Guest'),
-  isAdmin: computed(() => userRoles.value.includes('System Manager') || sessionUser.value === 'Administrator'),
+  isAdmin: computed(
+    () => userRoles.value.includes('System Manager') || sessionUser.value === 'Administrator'
+  ),
   isSystemAdmin: computed(
     () => userRoles.value.includes('System Admin') || sessionUser.value === 'Administrator'
   ),

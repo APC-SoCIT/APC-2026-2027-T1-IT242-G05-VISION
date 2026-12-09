@@ -7,11 +7,14 @@ import AppSkeleton from '@/components/ui/AppSkeleton.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import AppConfirmDialog from '@/components/ui/AppConfirmDialog.vue'
+import DashboardRecordDetailDialog from '@/components/ui/DashboardRecordDetailDialog.vue'
 import AppSearchInput from '@/components/ui/AppSearchInput.vue'
+import { useToast } from '@/composables/useToast'
 import { displayValue, formatCurrency } from '@/utils/format'
 import PlusIcon from '~icons/lucide/plus'
 import AlertCircleIcon from '~icons/lucide/alert-circle'
 
+const { showToast } = useToast()
 const list = createResource({
 	url: 'frappe.client.get_list',
 	params: {
@@ -49,6 +52,7 @@ const editName = ref(null)
 const originalInvoice = ref('')
 const originalAmount = ref(0)
 const saving = ref(false)
+const attempted = ref(false)
 const form = ref({
 	invoice: '',
 	amount: null,
@@ -94,6 +98,9 @@ function availableFor(invoice) {
 const selectedInvoice = computed(() =>
 	invoiceOptions.value.find((i) => i.name === form.value.invoice)
 )
+const overBalance = computed(
+	() => Number(form.value.amount || 0) > availableFor(selectedInvoice.value)
+)
 
 function resetForm() {
 	form.value = {
@@ -106,6 +113,7 @@ function resetForm() {
 	editName.value = null
 	originalInvoice.value = ''
 	originalAmount.value = 0
+	attempted.value = false
 	msg.value = ''
 }
 
@@ -136,6 +144,7 @@ async function openEdit(r) {
 
 async function save() {
 	msg.value = ''
+	attempted.value = true
 	if (
 		!form.value.invoice ||
 		!form.value.amount ||
@@ -149,6 +158,7 @@ async function save() {
 		msg.value = 'The payment cannot exceed the outstanding balance.'
 		return
 	}
+	const editing = !!editName.value
 	saving.value = true
 	try {
 		const doc = {
@@ -168,11 +178,20 @@ async function save() {
 		showForm.value = false
 		list.reload()
 		invoices.reload()
+		showToast(editing ? 'Payment Updated' : 'Payment Saved')
 	} catch (e) {
 		msg.value = errText(e)
 	} finally {
 		saving.value = false
 	}
+}
+
+const showDetail = ref(false)
+const detailRecord = ref(null)
+
+function openDetail(r) {
+	detailRecord.value = { doctype: 'Client Payment', name: r.name }
+	showDetail.value = true
 }
 
 function askDelete(r) {
@@ -254,7 +273,12 @@ async function doDelete() {
 						</tr>
 					</thead>
 					<tbody>
-						<tr v-for="r in rows" :key="r.name">
+						<tr
+							v-for="r in rows"
+							:key="r.name"
+							class="clickable-row"
+							@click="openDetail(r)"
+						>
 							<td>{{ r.name }}</td>
 							<td>{{ r.invoice }}</td>
 							<td>{{ displayValue(r.client) }}</td>
@@ -262,7 +286,7 @@ async function doDelete() {
 							<td>{{ displayValue(r.payment_date) }}</td>
 							<td>{{ displayValue(r.payment_method) }}</td>
 							<td>{{ displayValue(r.reference) }}</td>
-							<td class="actions">
+							<td class="actions" @click.stop>
 								<AppButton variant="outline" size="sm" @click="openEdit(r)"
 									>Edit</AppButton
 								>
@@ -290,7 +314,7 @@ async function doDelete() {
 				</div>
 				<label>
 					Invoice
-					<select v-model="form.invoice">
+					<select v-model="form.invoice" :class="{ invalid: attempted && !form.invoice }">
 						<option value="">Select an invoice</option>
 						<option v-for="i in invoiceOptions" :key="i.name" :value="i.name">
 							{{ i.name }} · {{ i.client }} · available
@@ -300,11 +324,24 @@ async function doDelete() {
 				</label>
 				<label>
 					Amount Paid
-					<input v-model="form.amount" type="number" min="0" step="0.01" />
+					<input
+						v-model="form.amount"
+						type="number"
+						min="0"
+						step="0.01"
+						:class="{ invalid: attempted && (!form.amount || overBalance) }"
+					/>
+					<span v-if="attempted && overBalance" class="field-error"
+						>The payment cannot exceed the outstanding balance.</span
+					>
 				</label>
 				<label>
 					Payment Date
-					<input v-model="form.payment_date" type="date" />
+					<input
+						v-model="form.payment_date"
+						type="date"
+						:class="{ invalid: attempted && !form.payment_date }"
+					/>
 				</label>
 				<label>
 					Payment Method
@@ -340,6 +377,7 @@ async function doDelete() {
 			@confirm="doDelete"
 			@cancel="pendingDelete = null"
 		/>
+		<DashboardRecordDetailDialog v-model="showDetail" :record="detailRecord" />
 	</div>
 </template>
 
@@ -386,6 +424,12 @@ th {
 	display: flex;
 	gap: 0.4rem;
 }
+.clickable-row {
+	cursor: pointer;
+}
+.clickable-row:hover td {
+	background: var(--color-gray-50);
+}
 .err {
 	display: flex;
 	gap: 0.5rem;
@@ -427,6 +471,14 @@ th {
 	border: 1px solid var(--border, var(--color-gray-300));
 	border-radius: 0.4rem;
 	background: transparent;
+}
+.modal input.invalid,
+.modal select.invalid {
+	border-color: var(--color-red-400);
+}
+.field-error {
+	font-size: 0.75rem;
+	color: var(--color-red-600);
 }
 .modal-actions {
 	display: flex;

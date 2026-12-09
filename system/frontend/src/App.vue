@@ -1,6 +1,6 @@
 <template>
 	<div class="app-shell">
-		<Sidebar />
+		<Sidebar v-if="route.meta.showSidebar !== false" />
 		<main class="app-main">
 			<router-view />
 		</main>
@@ -9,6 +9,7 @@
 </template>
 
 <script setup>
+import { useRoute } from 'vue-router'
 import Sidebar from '@/components/Sidebar.vue'
 import ToastContainer from '@/components/ToastContainer.vue'
 </script>

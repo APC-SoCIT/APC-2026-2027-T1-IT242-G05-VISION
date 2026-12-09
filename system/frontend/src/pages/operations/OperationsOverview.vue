@@ -25,13 +25,20 @@ const rowsOf = (res) => (res.data?.result ?? []).map(cells)
 const onTime = useReport('On-time Delivery Rate')
 const cycle = useReport('Average Project Cycle Time')
 const active = useReport('Active Client Count')
+const activeDistinct = useReport('Active Client Distinct Count')
 const tenure = useReport('Average Client Tenure')
 const cost = useReport('Tool and API Cost Trend')
 
 const onTimeRow = computed(() => rowsOf(onTime)[0]) // [delivered, on_time, rate]
 const cycleRow = computed(() => rowsOf(cycle)[0]) // [count, avg_days]
 const activeRows = computed(() => rowsOf(active)) // [type, clients]
-const activeTotal = computed(() => activeRows.value.reduce((s, r) => s + Number(r[1] || 0), 0))
+const activeDistinctRow = computed(() => rowsOf(activeDistinct)[0]) // [distinct clients]
+const activeTotal = computed(() => Number(activeDistinctRow.value?.[0] ?? 0))
+
+function reloadActive() {
+	active.reload()
+	activeDistinct.reload()
+}
 const tenureRows = computed(() => rowsOf(tenure)) // [client, first, days]
 const avgTenure = computed(() => {
 	const r = tenureRows.value
@@ -54,8 +61,8 @@ const cycleLevel = computed(() =>
 )
 const activeLevel = computed(() =>
 	ragLevel('activeClientCount', activeTotal.value, {
-		error: Boolean(active.error && !active.data),
-		empty: !activeRows.value.length,
+		error: Boolean(activeDistinct.error && !activeDistinct.data),
+		empty: !activeDistinctRow.value || Number(activeTotal.value) === 0,
 	})
 )
 const costLevel = computed(() =>
@@ -70,7 +77,7 @@ const errText = () => recordsErrorMessage
 const peso = (n) => '₱' + Number(n || 0).toLocaleString('en-PH')
 const width = (v, max) => Math.max(2, (Number(v) / max) * 100) + '%'
 
-const statusOptions = ['Kickoff', 'Development', 'Testing', 'Deployed']
+const statusOptions = ['Not started', 'Kickoff', 'Development', 'Testing', 'Deployed']
 const selectedStatus = ref('')
 const selectedClient = ref('')
 const showDetail = ref(false)
@@ -81,7 +88,7 @@ const recordFilters = computed(() => ({
 	client: selectedClient.value,
 }))
 const recordsCall = createResource({
-	url: 'vision_system.shared.dashboard.operations_records_and_metrics',
+	url: 'my_custom_app.shared.dashboard.operations_records_and_metrics',
 	params: recordFilters.value,
 	auto: true,
 })
@@ -93,7 +100,7 @@ watch(
 	() => recordsCall.error,
 	(error) => {
 		if (error) {
-			call('vision_system.shared.dashboard.log_dashboard_error', {
+			call('my_custom_app.shared.dashboard.log_dashboard_error', {
 				source: 'operations',
 				message: error.message || String(error),
 			}).catch(() => {})
@@ -151,7 +158,10 @@ function openRecord(record) {
 				<template v-else-if="onTime.error && !onTime.data">
 					<div class="label indicator-row">
 						ON-TIME DELIVERY
-						<MetricIndicator :level="onTimeLevel" :rule="ruleText('onTimeDeliveryRate')" />
+						<MetricIndicator
+							:level="onTimeLevel"
+							:rule="ruleText('onTimeDeliveryRate')"
+						/>
 					</div>
 					<div class="value">—</div>
 					<div class="sub sub--error">
@@ -164,7 +174,10 @@ function openRecord(record) {
 				<template v-else>
 					<div class="label indicator-row">
 						ON-TIME DELIVERY
-						<MetricIndicator :level="onTimeLevel" :rule="ruleText('onTimeDeliveryRate')" />
+						<MetricIndicator
+							:level="onTimeLevel"
+							:rule="ruleText('onTimeDeliveryRate')"
+						/>
 					</div>
 					<div class="value">{{ Number(onTimeRow?.[2] ?? 0).toFixed(1) }}%</div>
 					<div class="sub" v-if="onTimeRow">
@@ -181,7 +194,10 @@ function openRecord(record) {
 				<template v-else-if="cycle.error && !cycle.data">
 					<div class="label indicator-row">
 						AVG PROJECT CYCLE TIME
-						<MetricIndicator :level="cycleLevel" :rule="ruleText('averageProjectCycleTime')" />
+						<MetricIndicator
+							:level="cycleLevel"
+							:rule="ruleText('averageProjectCycleTime')"
+						/>
 					</div>
 					<div class="value">—</div>
 					<div class="sub sub--error">
@@ -194,7 +210,10 @@ function openRecord(record) {
 				<template v-else>
 					<div class="label indicator-row">
 						AVG PROJECT CYCLE TIME
-						<MetricIndicator :level="cycleLevel" :rule="ruleText('averageProjectCycleTime')" />
+						<MetricIndicator
+							:level="cycleLevel"
+							:rule="ruleText('averageProjectCycleTime')"
+						/>
 					</div>
 					<div class="value">{{ Math.round(cycleRow?.[1] ?? 0) }} days</div>
 					<div class="sub" v-if="cycleRow">
@@ -204,19 +223,22 @@ function openRecord(record) {
 				</template>
 			</div>
 			<div class="tile">
-				<template v-if="active.loading && !active.data">
+				<template v-if="activeDistinct.loading && !activeDistinct.data">
 					<div class="label">ACTIVE CLIENTS</div>
 					<AppSkeleton variant="text" :rows="2" />
 				</template>
-				<template v-else-if="active.error && !active.data">
+				<template v-else-if="activeDistinct.error && !activeDistinct.data">
 					<div class="label indicator-row">
 						ACTIVE CLIENTS
-						<MetricIndicator :level="activeLevel" :rule="ruleText('activeClientCount')" />
+						<MetricIndicator
+							:level="activeLevel"
+							:rule="ruleText('activeClientCount')"
+						/>
 					</div>
 					<div class="value">—</div>
 					<div class="sub sub--error">
 						{{ recordsErrorMessage }}
-						<button type="button" class="retry-link" @click="active.reload()">
+						<button type="button" class="retry-link" @click="reloadActive()">
 							Retry
 						</button>
 					</div>
@@ -224,7 +246,10 @@ function openRecord(record) {
 				<template v-else>
 					<div class="label indicator-row">
 						ACTIVE CLIENTS
-						<MetricIndicator :level="activeLevel" :rule="ruleText('activeClientCount')" />
+						<MetricIndicator
+							:level="activeLevel"
+							:rule="ruleText('activeClientCount')"
+						/>
 					</div>
 					<div class="value">{{ activeTotal }}</div>
 					<div class="sub">with a project in progress</div>

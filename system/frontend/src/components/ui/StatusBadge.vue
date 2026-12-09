@@ -11,6 +11,7 @@ const props = defineProps({
 
 const TONES = {
 	Draft: 'neutral',
+	'Not started': 'neutral',
 	Kickoff: 'neutral',
 	Chat: 'neutral',
 	Call: 'neutral',
@@ -20,12 +21,21 @@ const TONES = {
 	Email: 'info',
 	Paid: 'success',
 	Deployed: 'success',
+	Live: 'success',
 	Meeting: 'success',
 	Finalized: 'success',
 	Overdue: 'danger',
+	Down: 'danger',
 	'Under Negotiation': 'warning',
+	Maintenance: 'warning',
 	'Sent to Finance': 'info',
 	Inactive: 'danger',
+	Lead: 'neutral',
+	Qualified: 'info',
+	Proposal: 'info',
+	Negotiation: 'warning',
+	Won: 'success',
+	Lost: 'danger',
 }
 
 const tone = computed(() => TONES[props.value] || 'neutral')
@@ -53,8 +63,8 @@ const tone = computed(() => TONES[props.value] || 'neutral')
 	color: var(--color-emerald-800);
 }
 .status-badge--warning {
-	background: var(--color-warning-bg);
-	color: var(--color-warning-text);
+	background: #fef3c7;
+	color: #92400e;
 }
 .status-badge--danger {
 	background: var(--color-red-100);
