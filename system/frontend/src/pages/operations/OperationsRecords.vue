@@ -237,7 +237,7 @@ const list = createResource({
 })
 
 const perms = createResource({
-	url: 'my_custom_app.shared.api.get_perms',
+	url: 'vision_system.shared.api.get_perms',
 	params: { doctype: props.doctype },
 	auto: true,
 })

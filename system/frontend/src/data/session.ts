@@ -42,7 +42,7 @@ const MODULE_BY_DOCTYPE: Record<string, string> = {
 }
 
 const rolesCall = useCall({
-  url: '/api/v2/method/my_custom_app.shared.api.get_my_roles',
+  url: '/api/v2/method/vision_system.shared.api.get_my_roles',
   immediate: false,
   onSuccess(data: any) {
     const user = data?.user || data?.message?.user
@@ -59,7 +59,7 @@ const rolesCall = useCall({
 })
 
 const permsCall = useCall({
-  url: '/api/v2/method/my_custom_app.shared.api.get_module_perms',
+  url: '/api/v2/method/vision_system.shared.api.get_module_perms',
   immediate: false,
   onSuccess(data: any) {
     modulePerms.value = data || data?.message || {}
@@ -70,7 +70,7 @@ const permsCall = useCall({
 })
 
 const adminAccessCall = useCall({
-  url: '/api/v2/method/my_custom_app.administration.admin.can_manage_users',
+  url: '/api/v2/method/vision_system.administration.admin.can_manage_users',
   immediate: false,
   onSuccess(data: any) {
     canManageUsers.value = Boolean(data?.message ?? data)

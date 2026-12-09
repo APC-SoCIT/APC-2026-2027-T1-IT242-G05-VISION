@@ -1,0 +1,27 @@
+[pre_model_sync]
+# Patches added in this section will be executed before doctypes are migrated
+# Read docs to understand patches: https://frappeframework.com/docs/v14/user/en/database-migrations
+vision_system.patches.rename_vision_module
+
+[post_model_sync]
+# Patches added in this section will be executed after doctypes are migrated
+
+vision_system.patches.update_finance_reports
+vision_system.patches.add_total_revenue_by_period_report
+vision_system.patches.add_project_profitability
+vision_system.patches.seed_finance_data
+vision_system.patches.remove_infrastructure_category
+vision_system.patches.remove_labor_category
+
+vision_system.patches.add_expense_report
+vision_system.patches.create_administration_roles
+vision_system.patches.update_role_report_permissions
+vision_system.patches.remove_system_admin_report_permissions
+vision_system.patches.recompute_invoice_payment_totals
+vision_system.patches.enable_username_login
+vision_system.patches.migrate_client_address_fields
+vision_system.patches.fix_project_profitability_report
+vision_system.patches.update_accounts_receivable_aging_as_of
+vision_system.patches.add_contract_payment_terms_fields
+vision_system.patches.update_active_client_reports
+vision_system.patches.backfill_project_names

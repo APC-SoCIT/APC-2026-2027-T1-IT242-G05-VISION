@@ -359,7 +359,7 @@ function fieldError(field) {
 }
 
 const createDeal = createResource({
-	url: 'my_custom_app.business_development.api.create_deal_with_details',
+	url: 'vision_system.business_development.api.create_deal_with_details',
 	method: 'POST',
 })
 

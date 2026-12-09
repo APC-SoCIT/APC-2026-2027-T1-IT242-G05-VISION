@@ -453,7 +453,7 @@ const canDirectStatusEdit = computed(() => !isFinalizedLike.value)
 async function loadInvoices() {
 	try {
 		canInvoice.value =
-			(await call('my_custom_app.shared.api.can_create', { doctype: 'Invoice' })) === true
+			(await call('vision_system.shared.api.can_create', { doctype: 'Invoice' })) === true
 		invoices.value =
 			(await call('frappe.client.get_list', {
 				doctype: 'Invoice',
@@ -630,7 +630,7 @@ async function saveChanges() {
 		const payload = buildMilestonePayload()
 		if (isFinalizedLike.value) {
 			await call(
-				'my_custom_app.business_development.doctype.service_contract.service_contract.edit_finalized_contract',
+				'vision_system.business_development.doctype.service_contract.service_contract.edit_finalized_contract',
 				{
 					name: props.contractName,
 					payment_milestones: payload,
@@ -664,7 +664,7 @@ async function finalizeContract() {
 	finalizing.value = true
 	try {
 		await call(
-			'my_custom_app.business_development.doctype.service_contract.service_contract.finalize_contract',
+			'vision_system.business_development.doctype.service_contract.service_contract.finalize_contract',
 			{ name: props.contractName }
 		)
 		await reloadContract()

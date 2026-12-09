@@ -80,7 +80,7 @@ import MetricIndicator from '@/components/ui/MetricIndicator.vue'
 import { formatAuditDateTime, formatCurrency } from '@/utils/format'
 
 const dashboard = createResource({
-	url: 'my_custom_app.shared.dashboard.company_dashboard',
+	url: 'vision_system.shared.dashboard.company_dashboard',
 	auto: true,
 })
 

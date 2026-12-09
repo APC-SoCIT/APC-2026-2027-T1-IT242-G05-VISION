@@ -20,6 +20,11 @@ bench new-site dashboard.localhost
 echo "set dashboard"
 bench use dashboard.localhost
 
+# For creating roles and setting up username-based login
+BENCH_DIR="$SCRIPT_DIR/backend/frappe-bench"
+cd "$BENCH_DIR/sites"
+"$BENCH_DIR/env/bin/python" "$SCRIPT_DIR/role_login_setup.py" dashboard.localhost
+
 # For recording DocTypes as files instead of simple database objects
 echo "Setting the Frappe site to developer mode"
 bench --site dashboard.localhost set-config developer_mode 1
@@ -27,8 +32,6 @@ bench --site dashboard.localhost set-config developer_mode 1
 # For creating the new app
 echo "Creating the new app"
 bench new-app vision_system
-
-# STOP.
 
 # For creating the modules
 echo "Creating the app's modules"

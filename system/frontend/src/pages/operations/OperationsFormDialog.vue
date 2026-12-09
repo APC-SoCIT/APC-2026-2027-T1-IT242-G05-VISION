@@ -451,7 +451,7 @@ async function loadForEdit() {
 		let doc
 		if (props.kind === 'Deployment') {
 			doc = await call(
-				'my_custom_app.operations.doctype.deployment.deployment.get_deployment',
+				'vision_system.operations.doctype.deployment.deployment.get_deployment',
 				{
 					name: props.editName,
 				}

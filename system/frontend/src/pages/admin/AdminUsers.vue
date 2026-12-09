@@ -37,7 +37,7 @@ const sortOptions = [
 ]
 
 const usersCall = useCall({
-	url: '/api/method/my_custom_app.administration.admin.list_users',
+	url: '/api/method/vision_system.administration.admin.list_users',
 	immediate: true,
 	onSuccess(data) {
 		users.value = data?.message || data || []
@@ -48,7 +48,7 @@ const usersCall = useCall({
 })
 
 const rolesCall = useCall({
-	url: '/api/method/my_custom_app.administration.admin.get_managed_roles',
+	url: '/api/method/vision_system.administration.admin.get_managed_roles',
 	immediate: true,
 	onSuccess(data) {
 		roles.value = data?.message || data || []
@@ -59,7 +59,7 @@ const rolesCall = useCall({
 })
 
 const deleteUser = createResource({
-	url: '/api/method/my_custom_app.administration.admin.delete_user',
+	url: '/api/method/vision_system.administration.admin.delete_user',
 	method: 'POST',
 })
 
