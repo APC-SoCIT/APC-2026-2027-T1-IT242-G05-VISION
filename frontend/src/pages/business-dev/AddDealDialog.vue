@@ -88,6 +88,11 @@
 				/>
 
 				<div class="field">
+					<label>Notes</label>
+					<textarea v-model="form.notes" class="notes-input" rows="3" placeholder="Notes (optional)" aria-label="Deal notes"></textarea>
+				</div>
+
+				<div class="field">
 					<label>Line Items</label>
 					<div class="items-table-wrap">
 						<div class="items-table">
@@ -288,6 +293,7 @@ const form = reactive({
 	deal_title: '',
 	client: '',
 	expected_close_date: '',
+	notes: '',
 })
 
 const blankItem = () => ({
@@ -369,6 +375,7 @@ function resetForm() {
 	form.deal_title = ''
 	form.client = ''
 	form.expected_close_date = ''
+	form.notes = ''
 	Object.keys(clientForm).forEach((k) => (clientForm[k] = ''))
 	clientForm.country = 'Philippines'
 	newClient.value = false
@@ -428,6 +435,7 @@ function submit() {
 				deal_title: form.deal_title,
 				stage: props.stage,
 				expected_close_date: form.expected_close_date || null,
+				notes: form.notes.trim() || null,
 			},
 			client: newClient.value
 				? {
@@ -577,6 +585,16 @@ function peso(n) {
 .total-value:hover {
 	text-decoration: underline;
 }
+.notes-input {
+	width: 100%;
+	padding: var(--space-2);
+	border: 1px solid var(--color-gray-200);
+	border-radius: var(--radius-md);
+	font: inherit;
+	font-size: var(--fs-sm);
+	resize: vertical;
+}
+
 .error-msg {
 	display: flex;
 	align-items: center;

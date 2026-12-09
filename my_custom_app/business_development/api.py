@@ -43,6 +43,7 @@ def create_deal_with_details(deal, client, items):
 			"client": client_name,
 			"stage": deal.get("stage"),
 			"expected_close_date": deal.get("expected_close_date") or None,
+			"notes": (deal.get("notes") or "").strip() or None,
 			"value": total,
 			"items": rows,
 		}

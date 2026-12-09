@@ -56,6 +56,11 @@
 						</div>
 					</div>
 
+					<div v-if="doc.notes" class="dd-field">
+						<label>Notes</label>
+						<div class="dd-view-value dd-notes-text">{{ doc.notes }}</div>
+					</div>
+
 					<div class="dd-items">
 						<div class="dd-items-header"><span>Line Items</span></div>
 						<div class="dd-items-scroll">
@@ -106,6 +111,11 @@
 							<label>Deal value</label>
 							<div class="dd-value-readout">{{ formattedTotal }}</div>
 						</div>
+					</div>
+
+					<div class="dd-field">
+						<label>Notes</label>
+						<textarea v-model="form.notes" class="dd-textarea" rows="3" placeholder="Notes (optional)" aria-label="Deal notes"></textarea>
 					</div>
 
 					<div class="dd-items">
@@ -278,6 +288,7 @@ const form = reactive({
 	deal_title: '',
 	client: '',
 	expected_close_date: '',
+	notes: '',
 	items: [],
 })
 const saving = ref(false)
@@ -394,6 +405,7 @@ function snapshotForm() {
 		deal_title: form.deal_title,
 		client: form.client,
 		expected_close_date: form.expected_close_date,
+		notes: form.notes,
 		items: form.items.map((i) => ({
 			product: i.product,
 			quantity: i.quantity,
@@ -424,6 +436,7 @@ function cancelEdit() {
 	form.deal_title = doc.value.deal_title
 	form.client = doc.value.client
 	form.expected_close_date = doc.value.expected_close_date
+	form.notes = doc.value.notes || ''
 	form.items = (doc.value.items || []).map((i) => ({
 		product: i.product,
 		quantity: i.quantity,
@@ -459,6 +472,7 @@ async function loadDeal() {
 		form.deal_title = d.deal_title
 		form.client = d.client
 		form.expected_close_date = d.expected_close_date
+		form.notes = d.notes || ''
 		form.items = (d.items || []).map((i) => ({
 			product: i.product,
 			quantity: i.quantity,
@@ -528,6 +542,7 @@ async function saveChanges() {
 			deal_title: form.deal_title,
 			client: form.client,
 			expected_close_date: form.expected_close_date,
+			notes: form.notes.trim() || null,
 			value: recomputedValue,
 			items: form.items.map((i) => ({
 				product: i.product,
@@ -753,6 +768,10 @@ watch(show, async (v) => {
 	font-size: var(--fs-xs);
 	color: var(--color-gray-600);
 }
+.dd-notes-text {
+	white-space: pre-wrap;
+}
+
 @media (max-width: 640px) {
 	.dd-grid {
 		grid-template-columns: 1fr;
