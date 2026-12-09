@@ -22,9 +22,9 @@ sudo service mariadb start
 sudo mariadb-secure-installation
 
 # Simple guide for me, because I need this to work:
-#   Root Password: Enter
+#   Root Password: (choose your own)
 #   Unix Socket Authentication: n
-#   Change root password: Y, then type password, for my purposes (not VL's), it's 'apc2026' DO NOT USE IN PROD!!!!!
+#   Change root password: (choose your own)
 #   Remove anonymous users: Y
 #   Disallow root login remotely: Y
 #   Remove test database: Y
