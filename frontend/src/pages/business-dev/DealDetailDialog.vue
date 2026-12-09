@@ -88,6 +88,7 @@
 						label="Title"
 						v-model="form.deal_title"
 						placeholder="Deal title"
+						:error="editTitleError"
 					/>
 
 					<div class="dd-grid">
@@ -170,6 +171,8 @@
 							</div>
 						</div>
 					</div>
+
+					<div v-if="editError" class="dd-error" role="alert">{{ editError }}</div>
 
 					<div class="dd-actions">
 						<AppButton variant="outline" size="sm" @click="cancelEdit"
@@ -292,6 +295,8 @@ const form = reactive({
 	items: [],
 })
 const saving = ref(false)
+const editAttempted = ref(false)
+const editError = ref('')
 const showComments = ref(false)
 const comments = ref([])
 const historyRefreshKey = ref(0)
@@ -414,6 +419,12 @@ function snapshotForm() {
 	})
 }
 const isDirty = computed(() => snapshotForm() !== loadedSnapshot)
+const editValidItems = computed(() =>
+	form.items.filter((i) => i.product && Number(i.quantity) > 0 && Number(i.price) >= 0)
+)
+const editTitleError = computed(() =>
+	editAttempted.value && !String(form.deal_title || '').trim() ? ' ' : ''
+)
 
 function addItemRow() {
 	form.items.push({
@@ -428,11 +439,15 @@ function removeItemRow(idx) {
 }
 
 function startEdit() {
+	editAttempted.value = false
+	editError.value = ''
 	clientsResource.reload()
 	productsResource.reload()
 	editing.value = true
 }
 function cancelEdit() {
+	editAttempted.value = false
+	editError.value = ''
 	form.deal_title = doc.value.deal_title
 	form.client = doc.value.client
 	form.expected_close_date = doc.value.expected_close_date
@@ -531,6 +546,12 @@ async function postComment() {
 }
 
 async function saveChanges() {
+	editAttempted.value = true
+	editError.value = ''
+	if (!String(form.deal_title || '').trim() || !form.client || !editValidItems.value.length) {
+		editError.value = 'Please complete all required deal details.'
+		return
+	}
 	saving.value = true
 	try {
 		const recomputedValue = form.items.reduce(
@@ -556,6 +577,8 @@ async function saveChanges() {
 		editing.value = false
 		historyRefreshKey.value += 1
 		emit('updated')
+	} catch (e) {
+		editError.value = String(e?.messages?.[0] || e?.message || 'Could not save deal.').replace(/<[^>]+>/g, '')
 	} finally {
 		saving.value = false
 	}
