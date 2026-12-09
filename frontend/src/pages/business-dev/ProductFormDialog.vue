@@ -52,7 +52,7 @@
 				:loading="isLoading"
 				@click="submit"
 			>
-				{{ isEdit ? 'Save Changes' : 'Save' }}
+				Save
 			</AppButton>
 		</template>
 	</Dialog>

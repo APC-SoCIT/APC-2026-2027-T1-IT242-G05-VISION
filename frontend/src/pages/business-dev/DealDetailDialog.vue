@@ -172,7 +172,7 @@
 							:disabled="!isDirty"
 							:loading="saving"
 							@click="saveChanges"
-							>Save Changes</AppButton
+							>Save</AppButton
 						>
 					</div>
 				</div>
