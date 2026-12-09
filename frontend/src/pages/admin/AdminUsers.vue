@@ -160,7 +160,7 @@ function confirmDelete() {
 		{ account_name: user.account_name },
 		{
 			onSuccess(response) {
-				const result = response?.message || response
+				const result = response && typeof response.message === 'object' ? response.message : response
 				deletingAccount.value = ''
 				showDelete.value = false
 				deleteTarget.value = null
