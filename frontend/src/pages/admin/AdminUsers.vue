@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { createResource, useCall, Dialog } from 'frappe-ui'
+import { createResource, Dialog } from 'frappe-ui'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
@@ -36,22 +36,22 @@ const sortOptions = [
 	{ label: 'Account Z–A', value: 'account-desc' },
 ]
 
-const usersCall = useCall({
-	url: '/api/method/my_custom_app.administration.admin.list_users',
-	immediate: true,
+const usersCall = createResource({
+	url: 'my_custom_app.administration.admin.list_users',
+	auto: true,
 	onSuccess(data) {
-		users.value = data?.message || data || []
+		users.value = data || []
 	},
 	onError() {
 		users.value = []
 	},
 })
 
-const rolesCall = useCall({
-	url: '/api/method/my_custom_app.administration.admin.get_managed_roles',
-	immediate: true,
+const rolesCall = createResource({
+	url: 'my_custom_app.administration.admin.get_managed_roles',
+	auto: true,
 	onSuccess(data) {
-		roles.value = data?.message || data || []
+		roles.value = data || []
 	},
 	onError() {
 		roles.value = []
