@@ -174,9 +174,9 @@
 					</div>
 
 					<button
-						v-if="!boardLoading"
+						v-if="!boardLoading && stage.id === stages[0]?.id"
 						class="add-card-btn"
-						@click="openAddDeal(stage.id)"
+						@click="openAddDeal()"
 					>
 						<PlusIcon class="btn-icon" aria-hidden="true" />
 						Add deal
@@ -280,8 +280,8 @@ function openDealDetail(dealName) {
 	showDealDetail.value = true
 }
 
-function openAddDeal(stageId) {
-	dealDialogStage.value = stageId
+function openAddDeal() {
+	dealDialogStage.value = stages.value[0]?.id || ''
 	showDealDialog.value = true
 }
 
