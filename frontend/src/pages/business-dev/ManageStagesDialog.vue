@@ -174,6 +174,7 @@ const isDuplicateError = (e) => {
 }
 
 const errorMsg = ref('')
+const nameDuplicate = ref(false)
 
 // --- Rename / Reposition ---
 const editingName = ref(null)
@@ -183,7 +184,7 @@ const editDesc = ref('')
 const renaming = ref(false)
 const editAttempted = ref(false)
 const editNameError = computed(() =>
-	editAttempted.value && !editValue.value.trim() ? ' ' : ''
+	(editAttempted.value && !editValue.value.trim()) || nameDuplicate.value ? ' ' : ''
 )
 
 function startRename(stage) {
@@ -213,6 +214,7 @@ async function confirmRename(stage) {
 	}
 	renaming.value = true
 	errorMsg.value = ''
+	nameDuplicate.value = false
 	try {
 		if (nameChanged) {
 			await call('frappe.client.rename_doc', {
@@ -248,6 +250,7 @@ async function confirmRename(stage) {
 		emit('updated')
 		showToast('Stage Saved')
 	} catch (e) {
+		nameDuplicate.value = isDuplicateError(e)
 		errorMsg.value = isDuplicateError(e)
 			? 'This stage name is already in use.'
 			: String(e?.messages?.[0] || e?.message || 'Could not save stage.').replace(/<[^>]+>/g, '')
@@ -318,7 +321,7 @@ const newStageDesc = ref('')
 const adding = ref(false)
 const addAttempted = ref(false)
 const newStageError = computed(() =>
-	addAttempted.value && !newStageName.value.trim() ? ' ' : ''
+	(addAttempted.value && !newStageName.value.trim()) || nameDuplicate.value ? ' ' : ''
 )
 
 async function addStage() {
@@ -330,6 +333,7 @@ async function addStage() {
 	}
 	adding.value = true
 	errorMsg.value = ''
+	nameDuplicate.value = false
 	try {
 		const maxSeq = Math.max(
 			0,
@@ -353,6 +357,7 @@ async function addStage() {
 		emit('updated')
 		showToast('Stage Saved')
 	} catch (e) {
+		nameDuplicate.value = isDuplicateError(e)
 		errorMsg.value = isDuplicateError(e)
 			? 'This stage name is already in use.'
 			: String(e?.messages?.[0] || e?.message || 'Could not save stage.').replace(/<[^>]+>/g, '')
@@ -360,6 +365,10 @@ async function addStage() {
 		adding.value = false
 	}
 }
+
+watch([editValue, newStageName], () => {
+	nameDuplicate.value = false
+})
 </script>
 
 <style scoped>
