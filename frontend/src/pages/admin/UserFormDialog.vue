@@ -1,5 +1,5 @@
 <template>
-	<Dialog v-model="show" :options="{ title: isEdit ? 'Edit User' : 'Add User', size: 'sm' }">
+	<Dialog v-model="show" :options="{ title: isEdit ? 'Edit User' : 'Create User', size: 'sm' }">
 		<template #body-content>
 			<div class="form-grid">
 				<AppTextInput
@@ -8,7 +8,7 @@
 					required
 					:error="
 						fieldErrors.account_name ||
-						(attempted && !form.account_name.trim() ? 'Account name is required.' : '')
+						(attempted && !form.account_name.trim() ? ' ' : '')
 					"
 					placeholder="e.g. juan.delacruz"
 				/>
@@ -18,7 +18,7 @@
 					required
 					:disabled="isRoleLocked"
 					:options="roleOptions"
-					:error="fieldErrors.role || (attempted && !form.role ? 'Select a role.' : '')"
+					:error="fieldErrors.role || (attempted && !form.role ? ' ' : '')"
 					placeholder="Choose a role"
 				/>
 				<AppTextInput
@@ -29,7 +29,7 @@
 					:required="!isEdit"
 					:error="
 						fieldErrors.password ||
-						(attempted && !form.password ? 'Password is required.' : '')
+						(attempted && !form.password ? ' ' : '')
 					"
 					:placeholder="
 						isEdit
@@ -61,7 +61,7 @@
 				</p>
 				<p v-if="showRequired" class="error-msg" role="alert">
 					<AlertCircleIcon class="error-icon" aria-hidden="true" />
-					Please complete all required user details.
+					{{ requiredMessage }}
 				</p>
 				<p v-if="errorMessage" class="error-msg" role="alert">
 					<AlertCircleIcon class="error-icon" aria-hidden="true" />
@@ -70,15 +70,18 @@
 			</div>
 		</template>
 		<template #actions>
-			<AppButton
-				variant="solid"
-				theme="gray"
-				:disabled="saving"
-				:loading="saving"
-				@click="submit"
-			>
-				{{ isEdit ? 'Save Changes' : 'Create User' }}
-			</AppButton>
+			<div class="form-actions">
+				<AppButton variant="outline" @click="show = false">Cancel</AppButton>
+				<AppButton
+					variant="solid"
+					theme="gray"
+					:disabled="saving"
+					:loading="saving"
+					@click="submit"
+				>
+					Save
+				</AppButton>
+			</div>
 		</template>
 	</Dialog>
 </template>
@@ -148,6 +151,11 @@ const isValid = computed(() => {
 	return isEdit.value || Boolean(form.password)
 })
 const showRequired = computed(() => attempted.value && !isValid.value)
+const requiredMessage = computed(() =>
+	isEdit.value && !form.account_name.trim()
+		? 'Please enter a unique account name.'
+		: 'Please complete all required user details.'
+)
 
 watch(
 	() => props.modelValue,
@@ -312,5 +320,10 @@ function submit() {
 	height: 14px;
 	flex-shrink: 0;
 	margin-top: 2px;
+}
+.form-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--space-2);
 }
 </style>
