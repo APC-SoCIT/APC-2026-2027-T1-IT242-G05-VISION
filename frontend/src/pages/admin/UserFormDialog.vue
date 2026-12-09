@@ -251,7 +251,7 @@ function submit() {
 
 	activeResource.value.submit(payload, {
 		onSuccess(response) {
-			const result = response?.message || response
+			const result = response && typeof response.message === 'object' ? response.message : response
 			if (!result?.ok) {
 				showResultError(result)
 				return
