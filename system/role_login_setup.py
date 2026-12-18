@@ -1,7 +1,7 @@
 import sys
 import frappe
 
-ROLES = ("System Admin", "CBO", "CFO", "COO", "CTO")
+ROLES = ("System Admin", "CBO", "CFO", "COO")
 
 # Create user roles
 def create_user_roles():
